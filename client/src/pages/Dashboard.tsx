@@ -17,6 +17,7 @@ import {
   User, Briefcase, Bookmark, Bell, Upload, MapPin, Clock,
   Building2, CheckCircle, XCircle, Eye, FileText, Plus, X
 } from "lucide-react";
+import { ApplicationTracker } from "@/components/ApplicationTracker";
 
 const STATUS_COLORS: Record<string, string> = {
   applied: "bg-blue-100 text-blue-700",
@@ -306,42 +307,7 @@ export default function Dashboard() {
           <TabsContent value="applications">
             <div className="space-y-4">
               <h2 className="text-lg font-semibold">My Applications ({applications?.length ?? 0})</h2>
-              {applications && applications.length > 0 ? (
-                applications.map(({ application, job, org }) => (
-                  <div key={application.id} className="bg-white rounded-xl border border-border p-5">
-                    <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <Link href={`/jobs/${job?.slug}`} className="font-semibold hover:text-primary transition-colors">
-                              {job?.title ?? "Job"}
-                            </Link>
-                            <p className="text-sm text-muted-foreground">{org?.name}</p>
-                          </div>
-                          <span className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${STATUS_COLORS[application.status]}`}>
-                            {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
-                          {job?.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>}
-                          {job?.jobType && <span>{JOB_TYPES[job.jobType]}</span>}
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />Applied {new Date(application.appliedAt).toLocaleDateString("en-IN")}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-16 bg-white rounded-xl border border-border">
-                  <Briefcase className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No applications yet</h3>
-                  <p className="text-muted-foreground mb-6">Start applying to jobs that match your interests.</p>
-                  <Button asChild className="bg-primary hover:bg-primary/90"><Link href="/jobs">Browse Jobs</Link></Button>
-                </div>
-              )}
+              <ApplicationTracker applications={applications ?? []} isLoading={false} />
             </div>
           </TabsContent>
 

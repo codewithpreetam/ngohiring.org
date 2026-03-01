@@ -86,3 +86,12 @@
 - [x] Contact validation tests
 - [x] Newsletter validation tests
 - [x] Job application auth tests
+
+
+## Application Tracking Enhancement
+- [x] Enhanced application status timeline UI with visual indicators
+- [x] Filter applications by status (Applied, Shortlisted, Rejected, Hired)
+- [x] Sort applications by date, status, or organization
+- [x] Application detail modal with cover letter and CV preview
+- [x] Status update notifications/badges
+- [x] Tests for application tracking features (13 tests passing)
