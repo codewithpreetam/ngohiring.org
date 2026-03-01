@@ -5,31 +5,41 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
+import Jobs from "./pages/Jobs";
+import JobDetail from "./pages/JobDetail";
+import Dashboard from "./pages/Dashboard";
+import EmployerRegister from "./pages/EmployerRegister";
+import EmployerDashboard from "./pages/EmployerDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import Events from "./pages/Events";
+import Grants from "./pages/Grants";
+import News from "./pages/News";
+import Contact from "./pages/Contact";
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
+      <Route path="/" component={Home} />
+      <Route path="/jobs" component={Jobs} />
+      <Route path="/jobs/:slug" component={JobDetail} />
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/employer/register" component={EmployerRegister} />
+      <Route path="/employer/dashboard" component={EmployerDashboard} />
+      <Route path="/admin" component={AdminDashboard} />
+      <Route path="/events" component={Events} />
+      <Route path="/grants" component={Grants} />
+      <Route path="/news" component={News} />
+      <Route path="/contact" component={Contact} />
+      <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
           <Router />
