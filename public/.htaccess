@@ -16,10 +16,8 @@ ServerSignature Off
     RewriteRule (^|/)\.(?!well-known/) - [F,L]
     RewriteRule \.(env|ini|log|sql|sh|bak|swp|dist|lock|md|json|yml|yaml)$ - [F,L,NC]
 
-    # Remove trailing slash (canonical URLs)
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # Trailing slashes are removed by public/index.php (it sees the address the visitor typed; on LiteSpeed,
+    # %{REQUEST_URI} here already includes /public/ when the site sits in public_html).
 
     # Front controller
     RewriteCond %{REQUEST_FILENAME} !-f
