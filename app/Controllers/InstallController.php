@@ -99,6 +99,12 @@ final class InstallController
         if (!Installer::webAllowed($token)) {
             http_response_code(404);
             header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+            $t = (string) env('INSTALL_TOKEN', '');
+            // Only someone who already has the correct token learns why it is closed.
+            if ($t !== '' && hash_equals($t, $token) && is_file(Installer::lockFile())) {
+                exit('The installer is locked. Delete the file storage/installed.lock (in File Manager: public_html/storage/installed.lock), then reload this page.');
+            }
             exit('Not found');
         }
         header('X-Robots-Tag: noindex, nofollow');
