@@ -18,6 +18,11 @@ final class Geo
         'orissa' => 'Odisha', 'nct of delhi' => 'Delhi', 'new delhi' => 'Delhi', 'uttaranchal' => 'Uttarakhand',
         'pondicherry' => 'Puducherry', 'j&k' => 'Jammu and Kashmir', 'jammu & kashmir' => 'Jammu and Kashmir',
         'up' => 'Uttar Pradesh', 'mp' => 'Madhya Pradesh', 'tn' => 'Tamil Nadu', 'wb' => 'West Bengal',
+        // Common spellings seen on employers' career sites
+        'maharastra' => 'Maharashtra', 'maharshtra' => 'Maharashtra', 'chattisgarh' => 'Chhattisgarh', 'chhatisgarh' => 'Chhattisgarh',
+        'chhattisgadh' => 'Chhattisgarh', 'jharkand' => 'Jharkhand', 'rajastan' => 'Rajasthan', 'telengana' => 'Telangana',
+        'tamilnadu' => 'Tamil Nadu', 'uttarpradesh' => 'Uttar Pradesh', 'madhyapradesh' => 'Madhya Pradesh', 'andhrapradesh' => 'Andhra Pradesh',
+        'westbengal' => 'West Bengal', 'orrisa' => 'Odisha', 'karnatka' => 'Karnataka', 'gujrat' => 'Gujarat', 'meghalya' => 'Meghalaya',
     ];
 
     public const CITY_ALIASES = [

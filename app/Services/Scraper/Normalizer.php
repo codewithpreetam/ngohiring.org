@@ -35,6 +35,22 @@ final class Normalizer
                 $country = $country['name'] ?? ($country['@id'] ?? null);
             }
             $cc = Geo::countryCode((string) $country);
+            // Career sites (e.g. Workday) often put several parts in addressLocality: "India - Bihar",
+            // "Kenya - Nairobi", "Pune, Maharashtra". Read those parts so the state and city land in the right fields.
+            $loc = trim((string) ($a['addressLocality'] ?? ''));
+            if ($loc !== '' && preg_match('/\s[-–]\s|[,;|\/]/u', $loc)) {
+                $parsedLoc = LocationParser::parse($loc . (!empty($a['addressRegion']) && is_string($a['addressRegion']) ? ', ' . $a['addressRegion'] : ''), $cc ?: null);
+                $re = $parsedLoc['jobLocation'][0]['address'] ?? null;
+                if (!$re && isset($parsedLoc['jobLocationType'])) {
+                    // "Remote - India": no city at all, only the country.
+                    $a['addressLocality'] = null;
+                    $cc = $cc ?: Geo::countryCode((string) ($parsedLoc['applicantLocationRequirements'][0]['name'] ?? ''));
+                } elseif ($re && (!$cc || empty($re['addressCountry']) || Geo::countryCode((string) $re['addressCountry']) === $cc)) {
+                    $a['addressLocality'] = $re['addressLocality'] ?? null;
+                    $a['addressRegion'] = $re['addressRegion'] ?? ($a['addressRegion'] ?? null);
+                    $cc = $cc ?: Geo::countryCode((string) ($re['addressCountry'] ?? ''));
+                }
+            }
             $city = Geo::normaliseCity((string) ($a['addressLocality'] ?? ''));
             $state = Geo::normaliseState((string) ($a['addressRegion'] ?? '')) ?: Geo::stateForCity($city);
             if (!$cc && $city && Geo::stateForCity($city)) {

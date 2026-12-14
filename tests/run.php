@@ -311,6 +311,20 @@ if ($dbUp ?? false) {
 }
 $visit();
 
+section('Multi-part locations from career sites');
+$nl = static function (string $loc, ?string $cc): array {
+    $p = ['@type' => 'JobPosting', 'title' => 'Programme Officer', 'description' => str_repeat('Duties and requirements. ', 20), 'datePosted' => '2026-12-01',
+        'hiringOrganization' => ['name' => 'Example Trust'], 'jobLocation' => [['@type' => 'Place', 'address' => array_filter(['@type' => 'PostalAddress', 'addressLocality' => $loc, 'addressCountry' => $cc])]]];
+    $j = App\Services\Scraper\Normalizer::toJob($p, ['id' => 1, 'republish_permission' => 'full', 'cfg' => []], 'https://example.org/job/1', null);
+    return [$j['city'], $j['state'], $j['country_code']];
+};
+ok($nl('India - Bihar', 'IN') === [null, 'Bihar', 'IN'], '"India - Bihar" is read as the state of Bihar');
+ok($nl('India - Lucknow', 'IN') === ['Lucknow', 'Uttar Pradesh', 'IN'], '"India - Lucknow" is read as Lucknow, Uttar Pradesh');
+ok($nl('India - Maharastra', 'IN') === [null, 'Maharashtra', 'IN'], 'common state misspellings are recognised');
+ok($nl('Kenya - Nairobi', 'KE') === ['Nairobi', null, 'KE'], 'international "Country - City" works too');
+ok($nl('Remote - India', 'IN') === [null, null, 'IN'], '"Remote - India" is not saved as a city');
+ok($nl('Bengaluru', 'IN') === ['Bengaluru', 'Karnataka', 'IN'] && $nl('London', 'GB') === ['London', null, 'GB'], 'simple locations are unchanged');
+
 section('Old WordPress addresses');
 $L = static fn (string $p) => App\Services\LegacyRedirects::target($p);
 ok($L('/about-us/') === '/about' && $L('/contact-us') === '/contact', 'about-us and contact-us go to the new pages');
