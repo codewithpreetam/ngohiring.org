@@ -1,12 +1,14 @@
-# Safety net if the WHOLE project is uploaded into public_html by mistake:
+# Used when the whole project sits in public_html (e.g. Hostinger Git deployment):
 # route everything to public/ and deny direct access to application folders.
 Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(app|cli|cron|database|docs|resources|routes|storage|tests|\.env.*|\.insforge)(/|$) - [F,L,NC]
+    # The web-cron address (a page of the site, not the cron/ folder) stays reachable.
+    RewriteRule ^(cron/[A-Za-z0-9_-]{16,}/(scrape|mail))$ public/$1 [L]
+    RewriteRule ^(app|cli|cron|database|docs|resources|routes|storage|tests|Logos|\.env.*|\.insforge|\.git.*|\.claude|README\.md)(/|$) - [F,L,NC]
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
-<FilesMatch "^\.env">
+<FilesMatch "^(\.env|\.git|\.htaccess$)">
     Require all denied
 </FilesMatch>
