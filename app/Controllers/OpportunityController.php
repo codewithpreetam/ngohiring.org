@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\DB;
+use App\Core\Paginator;
+use App\Services\Seo;
+
+final class OpportunityController extends Controller
+{
+    private const VIS = "status = 'published' OR (status = 'scheduled' AND publish_at <= UTC_TIMESTAMP())";
+
+    private const COPY = [
+        'fellowship' => ['h1' => 'Fellowships in India & Abroad', 'title' => 'Fellowships for Social Sector & Development Professionals', 'desc' => 'Latest fellowships in India and abroad for young professionals, researchers and changemakers — government, CSR, foundation and international fellowships with eligibility and deadlines.'],
+        'scholarship' => ['h1' => 'Scholarships', 'title' => 'Scholarships for Students in India & Abroad', 'desc' => 'Find scholarships for Indian students — undergraduate, postgraduate, PhD and international scholarships with eligibility, award amount and deadlines.'],
+        'grant' => ['h1' => 'Grants & Funding Opportunities for NGOs', 'title' => 'Grants for NGOs, Calls for Proposals & CSR Funding', 'desc' => 'Open grants, calls for proposals, CSR funding and donor opportunities for NGOs, social enterprises and researchers in India.'],
+        'scheme' => ['h1' => 'Government Schemes & Development Programmes', 'title' => 'Government Schemes & Development Programmes in India', 'desc' => 'Central and state government schemes and development programmes — eligibility, benefits and how to apply, explained simply.'],
+    ];
+
+    public function hub(): void
+    {
+        $counts = [];
+        foreach (DB::all('SELECT type, COUNT(*) n FROM opportunities WHERE (' . self::VIS . ') GROUP BY type') as $r) {
+            $counts[$r['type']] = (int) $r['n'];
+        }
+        $crumbs = ['Home' => url('/'), 'Opportunities' => null];
+        $this->render('opportunities/hub', [
+            'seo' => ['title' => 'Fellowships, Scholarships, Grants & Schemes', 'description' => 'All development sector opportunities in one place: fellowships, scholarships, grants for NGOs and government schemes.'],
+            'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs, 'counts' => $counts,
+            'closing' => DB::all('SELECT * FROM opportunities WHERE (' . self::VIS . ') AND deadline >= UTC_TIMESTAMP() ORDER BY deadline ASC LIMIT 8'),
+        ], 'listing', 600);
+    }
+
+    public function index(string $type): void
+    {
+        $meta = opportunity_types()[$type];
+        $copy = self::COPY[$type];
+        $q = mb_substr(trim((string) (is_string($_GET['q'] ?? null) ? $_GET['q'] : '')), 0, 100);
+        $status = in_array($_GET['status'] ?? '', ['open', 'closing'], true) ? $_GET['status'] : '';
+        $cat = is_string($_GET['category'] ?? null) ? slugify($_GET['category']) : '';
+        $where = ['type = :type', '(' . self::VIS . ')'];
+        $params = ['type' => $type];
+        if ($q !== '') {
+            $where[] = '(title LIKE :q OR provider LIKE :q2 OR overview LIKE :q3)';
+            $params += ['q' => "%{$q}%", 'q2' => "%{$q}%", 'q3' => "%{$q}%"];
+        }
+        if ($status === 'closing') {
+            $where[] = 'deadline BETWEEN UTC_TIMESTAMP() AND UTC_TIMESTAMP() + INTERVAL 14 DAY';
+        }
+        if ($cat !== '') {
+            $where[] = 'category_id = (SELECT id FROM categories WHERE slug = :cat LIMIT 1)';
+            $params['cat'] = $cat;
+        }
+        $w = implode(' AND ', $where);
+        $total = (int) DB::val("SELECT COUNT(*) FROM opportunities WHERE {$w}", $params);
+        $pg = new Paginator($total, 18);
+        $items = DB::all("SELECT * FROM opportunities WHERE {$w} ORDER BY is_featured DESC, (deadline IS NULL), deadline ASC, id DESC LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
+        $crumbs = ['Home' => url('/'), 'Opportunities' => url('opportunities'), $meta['label'] => null];
+        $this->render('opportunities/index', [
+            'seo' => [
+                'title' => $copy['title'] . ' (' . Seo::monthYear() . ')' . ($pg->page > 1 ? ' – Page ' . $pg->page : ''),
+                'description' => $copy['desc'],
+                'canonical' => url($meta['path']) . ($pg->page > 1 ? '?page=' . $pg->page : ''),
+                // Empty or filtered listings stay out of the index.
+                'robots' => ($q !== '' || $status || $cat || $total === 0) ? Seo::NOINDEX : null,
+            ],
+            'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs,
+            'type' => $type, 'meta' => $meta, 'copy' => $copy, 'items' => $items, 'pg' => $pg, 'total' => $total, 'q' => $q, 'status' => $status,
+        ], 'listing', 600);
+    }
+
+    /** "Provider: overview. Deadline: 31 Jan 2027." from the record's own fields (nothing invented). */
+    private static function description(array $o, bool $open): string
+    {
+        $lead = ($o['provider'] ? $o['provider'] . ': ' : '') . ($o['overview'] ?: plain_text((string) $o['description']));
+        $tail = !$open ? ' Applications have closed.' : ($o['deadline'] ? ' Deadline: ' . format_date($o['deadline']) . '.' : '');
+        return Seo::fit(Seo::fit($lead, 160 - mb_strlen($tail)) . $tail, 160);
+    }
+
+    public function show(string $type, string $slug): void
+    {
+        $o = DB::one('SELECT o.*, c.name AS category_name FROM opportunities o LEFT JOIN categories c ON c.id = o.category_id WHERE o.type = ? AND o.slug = ?', [$type, $slug]);
+        if (!$o || !(in_array($o['status'], ['published', 'expired', 'closed'], true) || ($o['status'] === 'scheduled' && strtotime($o['publish_at'] . ' UTC') <= time()))) {
+            abort(404);
+        }
+        DB::run('UPDATE opportunities SET views = views + 1 WHERE id = ?', [$o['id']]);
+        $meta = opportunity_types()[$type];
+        $open = !in_array($o['status'], ['expired', 'closed'], true) && (!$o['deadline'] || strtotime($o['deadline'] . ' UTC') >= time());
+        $crumbs = ['Home' => url('/'), $meta['label'] => url($meta['path']), $o['title'] => null];
+        $related = DB::all('SELECT * FROM opportunities WHERE type = ? AND id <> ? AND (' . self::VIS . ') ORDER BY (deadline IS NULL), deadline ASC LIMIT 4', [$type, $o['id']]);
+        $tags = DB::all("SELECT t.name, t.slug FROM content_tag_relations r JOIN content_tags t ON t.id = r.tag_id WHERE r.entity_type = 'opportunity' AND r.entity_id = ?", [$o['id']]);
+        $ld = [Seo::breadcrumbLd($crumbs), [
+            '@context' => 'https://schema.org', '@type' => 'WebPage', 'name' => $o['title'], 'url' => url($meta['path'] . '/' . $o['slug']),
+            'description' => str_limit($o['overview'] ?: plain_text($o['description']), 200),
+            'datePublished' => gmdate('c', (int) strtotime(($o['publish_at'] ?: $o['created_at']) . ' UTC')),
+            'dateModified' => gmdate('c', (int) strtotime($o['updated_at'] . ' UTC')),
+            'isPartOf' => ['@id' => base_url() . '/#website'],
+        ] + ($o['provider'] ? ['about' => ['@type' => 'Organization', 'name' => $o['provider']]] : [])];
+        $this->render('opportunities/show', [
+            'seo' => [
+                'title' => $o['seo_title'] ?: (mb_strlen($o['title']) <= 36 ? $o['title'] . ' – Eligibility and Application' : (mb_strlen($o['title']) <= 48 ? $o['title'] . ' – How to Apply' : $o['title'])) . ($open ? '' : ' (Closed)'),
+                'description' => $o['seo_description'] ?: self::description($o, $open),
+                'canonical' => url($meta['path'] . '/' . $o['slug']), 'og_type' => 'article', 'image' => $o['featured_image'] ?: null, 'image_alt' => $o['title'],
+                'published' => $o['publish_at'] ?: $o['created_at'], 'modified' => $o['updated_at'],
+                'robots' => $open ? null : 'noindex,follow',
+            ],
+            'ld' => $ld, 'crumbs' => $crumbs, 'o' => $o, 'meta' => $meta, 'open' => $open, 'related' => $related, 'tags' => $tags,
+        ], 'detail', 600);
+    }
+}

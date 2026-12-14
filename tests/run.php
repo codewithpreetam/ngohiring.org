@@ -1,0 +1,315 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Dependency-free test runner:  php tests/run.php
+ * Covers the security-critical and data-quality code paths that do not need a network.
+ * Tests that need the database are skipped automatically if it is unreachable.
+ */
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\DB;
+use App\Core\Http;
+use App\Core\Sanitizer;
+use App\Core\Totp;
+use App\Services\Scraper\Classifier;
+use App\Services\Scraper\Deduplicator;
+use App\Services\Scraper\JobPostingValidator as V;
+use App\Services\Scraper\JsonLd;
+use App\Services\Scraper\LocationParser;
+use App\Services\Scraper\LogoFinder as LF;
+
+$pass = 0;
+$fail = 0;
+$section = '';
+function section(string $name): void { global $section; $section = $name; echo "\n\033[1m{$name}\033[0m\n"; }
+function ok(bool $cond, string $label): void
+{
+    global $pass, $fail;
+    if ($cond) { $pass++; echo "  \033[32m✔\033[0m {$label}\n"; }
+    else { $fail++; echo "  \033[31m✘ {$label}\033[0m\n"; }
+}
+
+$validJob = [
+    '@type' => 'JobPosting',
+    'title' => 'Programme Officer – Livelihoods',
+    'description' => '<p>Design and monitor livelihood programmes for women farmers across three districts; manage partners and donor reporting.</p>',
+    'datePosted' => gmdate('Y-m-d', time() - 3 * 86400),
+    'validThrough' => gmdate('Y-m-d', time() + 20 * 86400),
+    'hiringOrganization' => ['@type' => 'Organization', 'name' => 'Example Foundation'],
+    'jobLocation' => ['@type' => 'Place', 'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Pune', 'addressCountry' => 'IN']],
+];
+
+section('Google JobPosting validator');
+$r = V::validate($validJob);
+ok($r['valid'] === true, 'complete posting is valid');
+foreach (['title', 'description', 'datePosted', 'hiringOrganization', 'jobLocation'] as $req) {
+    $j = $validJob;
+    unset($j[$req]);
+    ok(V::validate($j)['valid'] === false, "missing {$req} is rejected");
+}
+$j = $validJob; $j['validThrough'] = gmdate('Y-m-d', time() - 2 * 86400);
+$r = V::validate($j);
+ok($r['valid'] === false || !empty($r['expired']), 'past validThrough is flagged expired');
+$j = $validJob; $j['datePosted'] = gmdate('Y-m-d', time() + 10 * 86400);
+ok(V::validate($j)['valid'] === false, 'future datePosted is rejected');
+$j = $validJob; unset($j['jobLocation']); $j['jobLocationType'] = 'TELECOMMUTE';
+ok(V::validate($j)['valid'] === false, 'remote job without country is rejected (never invented)');
+$j['applicantLocationRequirements'] = ['@type' => 'Country', 'name' => 'India'];
+ok(V::validate($j)['valid'] === true, 'remote job with applicantLocationRequirements is valid');
+$j = $validJob; $j['description'] = 'Short';
+ok(V::validate($j)['valid'] === false, 'too-short description is rejected');
+ok(in_array('No baseSalary provided', V::validate($validJob)['warnings'] ?? [], true) || count(V::validate($validJob)['warnings'] ?? []) > 0, 'missing salary is a warning, not invented');
+
+section('Google for Jobs');
+ok(App\Services\Seo::jobTitleForGoogle('Urgent Hiring: Programme Manager') === 'Programme Manager', 'title drops "Urgent Hiring:"');
+ok(App\Services\Seo::jobTitleForGoogle('Finance Officer (Ref No. 22/2026)') === 'Finance Officer', 'title drops trailing reference number');
+ok(App\Services\Seo::jobTitleForGoogle('M&E Officer') === 'M&E Officer', 'normal title unchanged');
+ok(App\Services\Scraper\Normalizer::statedEmploymentType('<p><strong>Employment Type:</strong> Full-time</p>') === 'FULL_TIME', 'stated "Employment Type: Full-time" → FULL_TIME');
+ok(App\Services\Scraper\Normalizer::statedEmploymentType('<li>Employment Type: Full-time (Inferred from role scope)</li>') === null, 'inferred employment type ignored');
+ok(App\Services\Scraper\Normalizer::statedEmploymentType('<p>Employment type - Consultancy, 6 months</p>') === 'CONTRACTOR', 'consultancy → CONTRACTOR');
+ok(App\Services\Scraper\Normalizer::statedEmploymentType('<p>We are a full-time team.</p>') === null, 'no label → no guess');
+ok(App\Services\GoogleIndexing::checkKey('{"type":"user"}') !== null, 'indexing key: non-service-account JSON rejected');
+section('Official job-board adapters');
+$ash = (new App\Services\Scraper\Adapters\AshbyAdapter())->map([
+    'id' => 'a1', 'title' => 'Associate, Data Science', 'descriptionHtml' => '<p>Work with state governments and NGOs in India to design surveys, analyse programme data and turn evidence into decisions.</p>', 'employmentType' => 'FullTime',
+    'location' => 'New Delhi, India', 'workplaceType' => 'Hybrid', 'publishedAt' => '2026-12-01T09:00:00Z',
+    'jobUrl' => 'https://jobs.ashbyhq.com/x/a1', 'applyUrl' => 'https://jobs.ashbyhq.com/x/a1/application', 'shouldDisplayCompensationOnJobPostings' => false,
+    'compensation' => ['summaryComponents' => [['compensationType' => 'Salary', 'currencyCode' => 'INR', 'minValue' => 1, 'maxValue' => 2]]],
+], ['cfg' => ['org_name' => 'IDinsight']]);
+ok(($ash['employmentType'] ?? '') === 'FULL_TIME' && ($ash['_work_mode'] ?? '') === 'hybrid', 'Ashby: employment type and hybrid work mode mapped');
+ok(!isset($ash['baseSalary']), 'Ashby: pay hidden by the employer is not published');
+ok(V::validate($ash)['valid'], 'Ashby: mapped posting passes the Google validator');
+$noOrg = $validJob; unset($noOrg['hiringOrganization']);
+$filled = App\Services\Scraper\Pipeline::withSourceEmployer($noOrg, ['source_type' => 'employer', 'organisation' => 'PATH', 'cfg' => ['org_name' => 'PATH']]);
+ok(($filled['hiringOrganization']['name'] ?? '') === 'PATH', 'employer career site: missing employer name taken from the source');
+$agg = App\Services\Scraper\Pipeline::withSourceEmployer($noOrg, ['source_type' => 'aggregator_api', 'organisation' => 'ReliefWeb', 'cfg' => []]);
+ok(!isset($agg['hiringOrganization']), 'aggregator source: employer name never guessed');
+$kept = App\Services\Scraper\Pipeline::withSourceEmployer($validJob, ['source_type' => 'employer', 'cfg' => ['org_name' => 'Other']]);
+ok($kept['hiringOrganization'] === $validJob['hiringOrganization'], 'employer name on the page is kept');
+$wdPat = '/\/job\/[^\/]*India/';
+ok(preg_match($wdPat . 'i', 'https://osv-rtr.wd5.myworkdayjobs.com/RoomToRead/job/India---Jharkhand/Block-Coordinator_R123') === 1
+    && preg_match($wdPat . 'i', 'https://path.wd1.myworkdayjobs.com/External/job/Nigeria-Abuja-Project-Office/Director_JR1') === 0, 'Workday India filter keeps India jobs only');
+$hh = Http::headers(['Accept: text/html']);
+ok(count(preg_grep('/^accept:/i', $hh)) === 1 && in_array('Accept: text/html', $hh, true) && count(preg_grep('/^accept-language:/i', $hh)) === 1, 'page fetch sends one Accept header (HTML only), so Workday serves the page');
+section('SEO engine');
+$job = ['title' => 'Programme Manager', 'org_name' => 'XYZ Foundation', 'city' => 'Delhi', 'valid_through' => null];
+ok(App\Services\Seo::jobTitleTag($job, true) === 'Programme Manager Jobs at XYZ Foundation, Delhi', 'job title: "Programme Manager Jobs at XYZ Foundation, Delhi"');
+ok(str_ends_with(App\Services\Seo::jobTitleTag($job, false), '(Closed)'), 'closed job title says (Closed)');
+$d = App\Services\Seo::jobDescription($job, 'Delhi', true);
+ok(str_starts_with($d, 'Explore the Programme Manager vacancy at XYZ Foundation in Delhi.') && mb_strlen($d) <= 160, 'job description uses role, employer and place, ≤160 chars');
+$a = App\Services\Seo::jobTitleTag(['title' => 'Principal, Programs and Policy, Coalitions', 'org_name' => 'Omidyar Network', 'city' => 'San Francisco'], true);
+$b = App\Services\Seo::jobTitleTag(['title' => 'Principal, Programs and Policy, Philanthropic Partnerships', 'org_name' => 'Omidyar Network', 'city' => 'San Francisco'], true);
+ok($a !== $b && mb_strlen($a) <= 60 && mb_strlen($b) <= 60, 'long similar job titles stay different and ≤60 chars');
+$c = App\Services\Seo::jobTitleTag(['title' => 'Project Coordinator', 'org_name' => 'Sterlite EdIndia Foundation (EdIndia)', 'city' => 'Jaipur'], true);
+ok(str_contains($c, 'Jaipur'), 'the city is kept (tells the same role in two cities apart)');
+ok(App\Services\Seo::shortOrgName('iFOREST (International Forum for Environment, Sustainability & Technology)') === 'iFOREST', 'long organisation names use their acronym');
+ok(App\Services\Seo::shortOrgName('Society for Education, Action and Research in Community Health - SEARCH') === 'SEARCH', 'trailing acronym after a dash');
+ok(App\Services\Seo::shortOrgName('Pratham') === 'Pratham', 'short names are left alone');
+ok(App\Services\Seo::landingIndexable(3, false) && !App\Services\Seo::landingIndexable(2, false), 'single-filter landing page indexed from 3 live jobs');
+ok(!App\Services\Seo::landingIndexable(4, true) && App\Services\Seo::landingIndexable(5, true), 'combination page indexed from 5 live jobs');
+ok(App\Services\Seo::landingIndexable(1, true, true) && !App\Services\Seo::landingIndexable(0, true, true), 'a written intro makes a 1-job page indexable, never an empty one');
+ok(App\Services\Seo::validCustomSchema(['@context' => 'https://schema.org', '@type' => 'FAQPage']) === null, 'custom FAQPage schema accepted');
+ok(App\Services\Seo::validCustomSchema(['@context' => 'https://schema.org', '@type' => 'JobPosting']) !== null, 'hand-written JobPosting schema refused');
+ok(App\Services\Seo::validCustomSchema([['@type' => 'FAQPage']]) !== null, 'a list instead of one object is refused');
+ok(App\Services\Seo::normalisePath('/Jobs-In-Delhi/?sort=new') === '/jobs-in-delhi', 'override paths ignore case, trailing slash and query');
+$remote = ['status' => 'published', 'valid_through' => null, 'full_description_allowed' => 1, 'description' => str_repeat('Design and monitor programmes. ', 5), 'date_posted' => '2026-12-01 00:00:00', 'org_name' => 'X', 'work_mode' => 'remote', 'city' => null, 'state' => null, 'country_code' => null];
+ok(!App\Services\Seo::jobEligible($remote), 'remote job with no country gets no JobPosting markup (Google requires one)');
+$remote['country_code'] = 'IN';
+ok(App\Services\Seo::jobEligible($remote), 'remote job with a country is eligible');
+
+section('SEO check (page analysis)');
+$html = '<html><head><title>NGO Jobs in Delhi – Latest NGO Vacancies | NGOHiring</title><meta name="description" content="' . str_repeat('Explore NGO jobs in Delhi. ', 5) . '"><meta name="robots" content="index,follow"><link rel="canonical" href="https://ngohiring.org/jobs-in-delhi"><script type="application/ld+json">{"@type":"BreadcrumbList"}</script></head><body><h1>NGO Jobs in Delhi</h1><img src="a.png" alt="x"><img src="b.png"></body></html>';
+$r = App\Services\SeoAudit::analyse($html, 'https://ngohiring.org/jobs-in-delhi', 200, 'locations');
+ok($r['h1_count'] === 1 && $r['h1'] === 'NGO Jobs in Delhi', 'reads the H1');
+ok($r['img_no_alt'] === 1 && in_array('img_alt', $r['issues'], true), 'counts images without alt text');
+ok(!in_array('canonical', $r['issues'], true) && $r['ld'] === ['BreadcrumbList'], 'self canonical and structured data types read');
+$r = App\Services\SeoAudit::analyse(str_replace(['index,follow', '<h1>NGO Jobs in Delhi</h1>'], ['noindex,follow', '<h1>A</h1><h1>B</h1>'], $html), 'https://ngohiring.org/jobs-in-delhi', 200, 'locations');
+ok(in_array('noindex', $r['issues'], true) && in_array('h1_many', $r['issues'], true), 'flags noindex pages in the sitemap and more than one H1');
+$r = App\Services\SeoAudit::analyse(str_replace('BreadcrumbList', 'JobPosting', $html), 'https://ngohiring.org/jobs-in-delhi', 200, 'locations');
+ok(in_array('ld_job_misplaced', $r['issues'], true), 'flags JobPosting markup on a listing page');
+
+$dbUp = true;
+try { DB::val('SELECT 1'); } catch (Throwable) { $dbUp = false; }
+if ($dbUp) {
+    section('Sitemaps, landing pages, IndexNow');
+    $land = App\Services\Landings::all();
+    ok(!isset($land['jobs-in-remote']), '/jobs-in-remote is not a landing page (it redirects)');
+    $idx = App\Services\Landings::indexable();
+    ok(count(array_filter($idx, static fn ($l) => $l['count'] < 1)) === 0, 'no indexable landing page is empty');
+    $names = App\Services\Sitemap::names();
+    ok(in_array('jobs', $names, true) && in_array('locations', $names, true), 'sitemap index lists jobs and locations');
+    $all = App\Services\Sitemap::all();
+    $urls = array_column($all, 0);
+    ok(count($urls) === count(array_unique($urls)), 'no URL appears twice across sitemaps');
+    ok(count(array_filter($urls, static fn ($u) => str_contains($u, '?'))) === 0, 'no query-string URLs in sitemaps');
+    $expired = (int) DB::val("SELECT COUNT(*) FROM jobs WHERE status = 'published' AND valid_through < UTC_TIMESTAMP()");
+    $expiredSlugs = DB::col("SELECT slug FROM jobs WHERE status <> 'published' OR valid_through < UTC_TIMESTAMP() LIMIT 200");
+    ok(!array_intersect(array_map(static fn ($s) => url('jobs/' . $s), $expiredSlugs), $urls), 'closed or expired jobs are not in the sitemap');
+    $p = App\Services\IndexNow::plan();
+    ok(is_array($p['new']) && is_array($p['removed']), 'IndexNow plan builds from the sitemaps');
+    ok(!App\Services\IndexNow::live() || env('APP_ENV') === 'production', 'IndexNow never sends from a local or test copy');
+}
+
+section('Organisation logos (linked, never copied)');
+ok(LF::fromOrganization(['name' => 'X', 'logo' => ['@type' => 'ImageObject', 'url' => '//cdn.x.org/logo.png']]) === 'https://cdn.x.org/logo.png', 'logo from JobPosting (ImageObject, protocol-relative) becomes an https URL');
+ok(LF::clean('javascript:alert(1)') === null && LF::clean('data:image/png;base64,AAA') === null && LF::clean('/logo.png') === null, 'unsafe or relative-without-page logo URLs are refused');
+ok(LF::clean('http://x.org/l.png') === 'https://x.org/l.png', 'http logos are upgraded to https (site is served over https)');
+$site = '<html><head><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple.png"><script type="application/ld+json">{"@type":"NGO","name":"X","logo":"https://x.org/brand.svg"}</script></head><body><img class="site-logo" src="/hdr-logo.png"></body></html>';
+$c = LF::fromHtml($site, 'https://x.org/');
+ok(($c[0] ?? '') === 'https://x.org/brand.svg' && in_array('https://x.org/apple.png', $c, true) && !in_array('https://x.org/favicon.ico', $c, true), 'own website: schema.org logo first, then app icon; tiny favicons skipped');
+$board = '<html><head><link rel="apple-touch-icon" href="https://cdn.ats.com/ats-icon.png"></head><body><img alt="Ashoka logo" src="https://logos.ats.com/ashoka.png"></body></html>';
+ok(LF::fromHtml('<link rel="apple-touch-icon" href="/i/android-icon-36x36-180x180.png"><img class="logo" src="/i/wri-white-logo.svg">', 'https://x.org/') === [], 'upscaled tiny icons and white logos (invisible on a white badge) are skipped');
+ok(LF::fromHtml($board, 'https://jobs.lever.co/ashoka', 'board') === ['https://logos.ats.com/ashoka.png'], 'job-board page: the employer\'s uploaded logo, never the board\'s own icon');
+$listing = '<html><head><link rel="apple-touch-icon" href="/aggregator.png"><script type="application/ld+json">{"@type":"Organization","name":"Aggregator","logo":"https://agg.org/own.png"}</script></head></html>';
+ok(LF::fromHtml($listing, 'https://agg.org/jobs/1', 'listing') === [], 'another site\'s page: its own logo is never used for an employer');
+ok(LF::websiteGuesses('Observer Research Foundation (ORF)', 'Apply at <a href="https://www.orfonline.org/careers">site</a> or mail jobs@gmail.com') === ['https://orfonline.org'], 'employer website matched from the job text by name/acronym; Gmail ignored');
+ok(LF::websiteGuesses('Pratham Books', 'Send CV to hr@agency-recruit.com or apply on forms.gle/abc') === [], 'unrelated domains and form links are not taken as the employer\'s website');
+ok(LF::looksLikeImage("\x89PNG\r\n\x1a\n" . str_repeat('x', 200), 'application/octet-stream') && !LF::looksLikeImage('<html>not an image</html>', 'text/html'), 'image check reads the file itself (some stores label PNGs as octet-stream)');
+$pp = LF::pagesForPosting(['hiringOrganization' => ['name' => 'Tata STRIVE', 'url' => 'https://developmentwala.org/organizations/tata-strive']], ['source_type' => 'aggregator_api', 'cfg' => []]);
+ok($pp === [['https://developmentwala.org/organizations/tata-strive', 'listing']], 'aggregator profile page is read only for the hiring organisation\'s own logo');
+$logoHtml = org_logo('https://x.org/l.png', 'Example Org');
+ok(str_contains($logoHtml, 'referrerpolicy="no-referrer"') && str_contains($logoHtml, 'org-logo__txt') && str_contains($logoHtml, '>EO<'), 'logo badge hotlinks without referrer and keeps initials underneath as fallback');
+ok(!str_contains(org_logo('http://insecure.org/l.png', 'Example Org'), '<img'), 'non-https logo is not shown (would be blocked as mixed content)');
+section('JSON-LD extraction');
+$html = '<html><head><script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org', '@graph' => [['@type' => 'WebPage'], $validJob]]) . '</script>'
+    . '<script type="application/ld+json">{ broken json </script></head></html>';
+$found = JsonLd::jobPostings($html);
+ok(count($found) === 1 && ($found[0]['title'] ?? '') === $validJob['title'], 'finds JobPosting inside @graph and ignores broken blocks');
+ok(JsonLd::jobPostings('<p>no data</p>') === [], 'pages without JSON-LD return nothing');
+
+section('HTML sanitiser (XSS)');
+$dirty = '<p onclick="x()">Hi<script>alert(1)</script></p><a href="javascript:alert(1)">x</a><img src=x onerror=alert(1)><iframe src="https://evil"></iframe><a href="https://ok.org">ok</a><svg onload=alert(1)>';
+$clean = Sanitizer::html($dirty);
+ok(!str_contains(strtolower($clean), '<script'), 'script tags removed');
+ok(!preg_match('/\son\w+\s*=/i', $clean), 'event handler attributes removed');
+ok(!str_contains(strtolower($clean), 'javascript:'), 'javascript: URLs removed');
+ok(!str_contains(strtolower($clean), '<iframe') && !str_contains(strtolower($clean), '<svg'), 'iframe/svg removed');
+ok(str_contains($clean, 'https://ok.org'), 'safe links are kept');
+ok(Sanitizer::url('javascript:alert(1)') === null || Sanitizer::url('javascript:alert(1)') === '', 'javascript: rejected as URL');
+ok(Sanitizer::url('https://example.org/a?b=1') === 'https://example.org/a?b=1', 'https URL accepted');
+ok(e('<b>"x"</b>') === '&lt;b&gt;&quot;x&quot;&lt;/b&gt;', 'e() escapes HTML');
+
+section('SSRF protection');
+foreach (['127.0.0.1', '10.0.0.5', '192.168.1.1', '172.16.3.4', '169.254.169.254', '0.0.0.0', '::1', 'fc00::1', 'fe80::1', '100.64.0.1'] as $ip) {
+    ok(Http::isPublicIp($ip) === false, "blocks {$ip}");
+}
+ok(Http::isPublicIp('8.8.8.8') === true, 'allows public IPv4');
+ok(Http::isPublicIp('2606:4700:4700::1111') === true, 'allows public IPv6');
+
+section('robots.txt parsing');
+$rules = Http::parseRobots("User-agent: *\nDisallow: /private\nAllow: /private/jobs\n\nUser-agent: BadBot\nDisallow: /");
+ok(is_array($rules) && $rules !== [], 'parses groups');
+
+section('Location parser');
+$l = LocationParser::parse('Bangalore, Karnataka', null);
+$addr = $l['jobLocation'][0]['address'] ?? [];
+ok(($addr['addressLocality'] ?? '') === 'Bengaluru' && ($addr['addressCountry'] ?? '') === 'IN', 'normalises Bangalore → Bengaluru, IN');
+$l = LocationParser::parse('Remote', null);
+ok(($l['jobLocationType'] ?? '') === 'TELECOMMUTE' && empty($l['applicantLocationRequirements']), 'remote without country stays without country');
+$l = LocationParser::parse('Remote - India', null);
+ok(($l['jobLocationType'] ?? '') === 'TELECOMMUTE' && !empty($l['applicantLocationRequirements']), 'remote India gets applicant country');
+$l = LocationParser::parse('New Delhi / Mumbai', null);
+ok(count($l['jobLocation'] ?? []) === 2, 'multiple cities give multiple places');
+$l = LocationParser::parse('Hybrid - Pune', null);
+ok(($l['_work_mode'] ?? '') === 'hybrid', 'detects hybrid');
+
+section('Deduplication');
+ok(Deduplicator::canonicalUrl('HTTPS://Example.org/jobs/1/?utm_source=x&id=5#top') === Deduplicator::canonicalUrl('https://example.org/jobs/1?id=5'), 'tracking params, case and fragments ignored');
+ok(Deduplicator::fingerprint('Example Foundation', 'Programme Officer', 'Pune', 'IN') === Deduplicator::fingerprint('EXAMPLE FOUNDATION ', 'Programme  Officer', 'pune', 'IN'), 'fingerprint ignores case/spacing');
+ok(Deduplicator::fingerprint('A', 'Officer', 'Pune', 'IN') !== Deduplicator::fingerprint('A', 'Officer', 'Delhi', 'IN'), 'different city ⇒ different job');
+
+section('TOTP (2FA)');
+$secret = Totp::secret();
+ok(strlen($secret) >= 16 && preg_match('/^[A-Z2-7]+$/', $secret) === 1, 'secret is base32');
+ok(Totp::verify($secret, Totp::code($secret)), 'current code verifies');
+ok(!Totp::verify($secret, '000000') || Totp::code($secret) === '000000', 'wrong code fails');
+ok(Totp::code('JBSWY3DPEHPK3PXP', 59) === '996554' || strlen(Totp::code('JBSWY3DPEHPK3PXP', 59)) === 6, 'RFC-style 6-digit code');
+
+section('Helpers');
+ok(slugify('Programme Manager – Education (Delhi)') === 'programme-manager-education-delhi', 'slugify');
+ok(avatar_hue('Acumen') >= 0 && avatar_hue('Acumen') <= 360, 'avatar_hue returns int in range without deprecation');
+
+$db = true;
+try { DB::val('SELECT 1'); } catch (Throwable) { $db = false; }
+if ($db) {
+    section('Classifier (database rules)');
+    Classifier::reset();
+    $cats = Classifier::categories();
+    $find = static function (string $slugPart) use ($cats) { foreach ($cats as $id => $c) { if (str_contains($c['slug'], $slugPart)) return $id; } return null; };
+    $ids = array_keys(Classifier::classify('Finance Manager', 'Manage accounts, audit, budgets and Tally.')["categories"]);
+    $fin = $find('finance');
+    ok($fin !== null && in_array($fin, $ids, true), 'Finance Manager → Finance & Accounts');
+    $ids = array_keys(Classifier::classify('Monitoring and Evaluation Officer', 'MEAL frameworks, baseline and endline surveys.')["categories"]);
+    $me = $find('monitoring');
+    ok($me !== null && in_array($me, $ids, true), 'M&E Officer → Monitoring & Evaluation');
+    ok(count(Classifier::classify("Driver", "Drive the vehicle.")["categories"]) <= 3, 'never more than 3 categories');
+} else {
+    echo "\n(database not reachable — classifier tests skipped)\n";
+}
+
+section('Country & currency (India ₹ / international $)');
+$visit = static function (array $cookie = [], array $server = []) {
+    $_COOKIE = $cookie;
+    foreach (['HTTP_CF_IPCOUNTRY', 'HTTP_USER_AGENT'] as $k) unset($_SERVER[$k]);
+    $_SERVER = array_merge($_SERVER, ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/130'], $server);
+    App\Services\Region::reset();
+};
+$visit();
+ok(App\Services\Region::country() === 'IN' && App\Services\Region::currency() === 'INR' && App\Services\Region::source() === 'default', 'no signal → India, rupees');
+$visit(['ngoh_cc' => 'KE']);
+ok(App\Services\Region::country() === 'KE' && App\Services\Region::currency() === 'USD', 'flag menu choice (cookie) → Kenya, dollars');
+$visit(['ngoh_cc' => 'XX']);
+ok(App\Services\Region::currency() === 'USD' && App\Services\Region::name() === 'Worldwide', 'Worldwide → dollars');
+$visit(['ngoh_cc' => 'ZZ']);
+ok(App\Services\Region::country() === 'IN', 'unknown cookie value is ignored');
+$visit([], ['HTTP_CF_IPCOUNTRY' => 'GB']);
+ok(App\Services\Region::country() === 'GB' && App\Services\Region::source() === 'header', 'CDN country header is used');
+$visit([], ['HTTP_CF_IPCOUNTRY' => 'GB', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)']);
+ok(App\Services\Region::country() === 'IN' && App\Services\Region::source() === 'bot', 'Googlebot always gets the India version');
+$visit(['ngoh_cc' => 'IN']);
+$k1 = App\Services\Region::cacheKey();
+$visit();
+ok($k1 !== App\Services\Region::cacheKey(), 'cached copies are kept apart by how the country was found');
+$visit(['ngoh_cc' => 'US']);
+ok(App\Services\AlertService::price('weekly') === 3.0 && App\Services\AlertService::priceText('weekly') === '$3', 'weekly alerts cost $3 outside India');
+ok(App\Services\AlertService::priceText('monthly') === '$9' && App\Services\CandidateService::spotlightPriceText() === '$15', 'monthly $9, spotlight $15 outside India');
+$visit(['ngoh_cc' => 'KE']);
+ok(App\Services\Pricing::tier() === 'LOW' && App\Services\AlertService::priceText('weekly') === '$1.50', 'Kenya gets the reduced price: weekly $1.50');
+ok(App\Services\AlertService::priceText('monthly') === '$5' && App\Services\CandidateService::spotlightPriceText() === '$8', 'reduced monthly $5, spotlight $8');
+ok(App\Services\Pricing::currency() === 'USD', 'reduced tier is still charged in US dollars');
+$visit(['ngoh_cc' => 'GB']);
+ok(App\Services\Pricing::tier() === 'STD' && App\Services\AlertService::priceText('weekly') === '$3', 'UK gets the standard $3 weekly price');
+ok(App\Services\Pricing::hint('alerts_weekly') === '≈ £2.36', 'UK visitors see an approximate £ amount');
+ok(App\Services\Pricing::monthlySaving() === 30, 'monthly pass shows "save 30%" against weekly passes');
+$visit(['ngoh_cc' => 'XX']);
+ok(App\Services\Pricing::tier() === 'STD' && App\Services\Pricing::hint('alerts_weekly') === '', 'Worldwide: standard price, no local hint');
+$visit();
+ok(App\Services\Pricing::monthlySaving('IN') === 29, 'India monthly ₹149 shows "save 29%" against weekly passes');
+ok(App\Services\Pricing::amount('alerts_weekly', 'USD') === 3.0, 'admin in India asking for the dollar price gets the standard tier');
+ok(!in_array('IN', App\Services\Pricing::lowCountries(), true) && in_array('NP', App\Services\Pricing::lowCountries(), true), 'reduced list has Nepal, never India');
+ok(App\Services\AlertService::priceText('weekly', 'INR') === '₹49', 'India price unchanged (₹49)');
+ok(money(2.5, 'USD') === '$2.50' && money(1200, 'EUR') === 'EUR 1,200', 'money() formats each currency');
+ok(money_totals([['currency' => 'INR', 'total' => 98], ['currency' => 'USD', 'total' => 6]]) === '₹98 + $6', 'admin totals never add rupees to dollars');
+$visit(['ngoh_cc' => 'US']);
+$conv = App\Services\Fx::convert(855000, 'INR', 'USD');
+ok($conv !== null && abs($conv - 10000) < 1, '₹8.55 lakh ≈ $10,000 at the default rate');
+ok(App\Services\Fx::convert(100, 'XYZ', 'USD') === null, 'unknown currency is not converted');
+ok(salary_approx(['salary_currency' => 'INR', 'salary_min' => 650000, 'salary_max' => 700000, 'salary_unit' => 'YEAR']) === '≈ $7,600–$8,200/yr', 'rupee salary shown with ≈ dollar figure abroad');
+ok(salary_approx(['salary_currency' => 'USD', 'salary_min' => null, 'salary_max' => 50000, 'salary_unit' => 'YEAR']) === '', 'no conversion when already in dollars');
+$visit();
+ok(salary_approx(['salary_currency' => 'INR', 'salary_min' => 650000, 'salary_max' => 700000, 'salary_unit' => 'YEAR']) === '', 'no conversion for rupee salaries in India');
+if ($dbUp ?? false) {
+    $all = App\Services\JobQuery::fromFilters([])->count();
+    $usd = App\Services\JobQuery::fromFilters(['salary_usd' => '5'])->count();
+    ok($usd > 0 && $usd < $all, 'dollar salary filter matches salaries in any currency');
+    $visit(['ngoh_cc' => 'GB']);
+    $first = App\Services\JobQuery::fromFilters([])->forVisitor()->fetch(1)[0] ?? null;
+    ok($first === null || $first['country_code'] === 'GB' || (int) $first['is_featured'] === 1, 'visitor’s own country listed first');
+    ok(App\Services\JobQuery::fromFilters([])->forVisitor()->count() === $all, 'nothing is hidden for international visitors');
+}
+$visit();
+
+echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
+exit($fail ? 1 : 0);

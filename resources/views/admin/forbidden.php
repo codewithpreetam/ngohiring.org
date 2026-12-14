@@ -1,0 +1,1 @@
+<div class="card" style="max-width:560px"><h2>Access denied</h2><p class="muted">Your role doesn't include access to this section. Ask a Super Administrator if you need it.</p><a class="btn" href="<?= e(admin_url('dashboard')) ?>">Back to dashboard</a></div>

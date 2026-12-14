@@ -1,0 +1,9 @@
+# Keep Unix line endings everywhere (the site runs on Linux hosting)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.JPG binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.zip binary

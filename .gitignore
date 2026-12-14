@@ -1,0 +1,32 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+.insforge/
+
+# Runtime data
+storage/cache/*
+storage/logs/*
+storage/sessions/*
+storage/locks/*
+storage/raw/*
+storage/cvs/*
+!storage/**/.gitkeep
+!storage/**/.htaccess
+public/uploads/*
+!public/uploads/.htaccess
+!public/uploads/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
+storage/test/*
+
+# Release packages
+dist/
+
+# Local Claude Code / dev-server settings
+.claude/
