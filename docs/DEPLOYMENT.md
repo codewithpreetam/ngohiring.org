@@ -2,6 +2,40 @@
 
 Requirements: PHP **8.3+** with `pdo_mysql, curl, mbstring, openssl, sodium, fileinfo, gd (WebP), intl, dom`, MySQL 8 / MariaDB 10.6+, SSL. No Node, Docker, Redis or Composer needed.
 
+## Recommended: Hostinger + GitHub auto-deploy
+
+The code lives in the GitHub repository **codewithpreetam/ngohiring.org** (branch `main`). Hostinger pulls it into `public_html`, and every push to GitHub updates the live site automatically. `.env`, uploaded images, CVs and caches stay on the server and are never overwritten by a deployment.
+
+**1. Prepare the website in hPanel**
+- **Websites → Add website** for `ngohiring.org` (or open it if it exists), and point the domain to Hostinger (step 5 below).
+- **Advanced → PHP Configuration**: choose **PHP 8.3**, and check the extensions listed at the top of this guide are ticked (`intl`, `sodium`, `gd`, `fileinfo`, `curl`, `mbstring`, `pdo_mysql`, `dom`).
+- **Files → File Manager → public_html**: it must be **empty** before Git can deploy into it. Delete Hostinger's placeholder files (`default.php`, `index.html`); download a backup first if anything else is there.
+
+**2. Connect GitHub (hPanel → Advanced → GIT)**
+- Repository: `https://github.com/codewithpreetam/ngohiring.org.git`
+- Branch: `main`
+- Directory: leave **empty** (deploys into `public_html`)
+- Press **Create**, then **Deploy**. `public_html` now contains `app/`, `public/`, `storage/` and the rest. The `.htaccess` in `public_html` sends visitors to `public/` and blocks the code folders, `.git` and `.env`.
+
+**3. Turn on automatic updates**
+- In the same GIT section, open **Auto Deployment** and copy the **Webhook URL**.
+- On GitHub: repository → **Settings → Webhooks → Add webhook**. Payload URL: the webhook URL; Content type: `application/json`; event: **Just the push event**; Active ✓ → **Add webhook**.
+- From now on: commit and push (VS Code: **Source Control → Commit → Sync Changes**), and Hostinger deploys within a minute. GitHub → Settings → Webhooks → *Recent Deliveries* shows each call (a green tick means it worked).
+
+**4. Database and `.env`**
+- **Databases → MySQL Databases**: create a database and user with a strong password. Hostinger adds a prefix (e.g. `u123456789_ngohiring`): copy the full names.
+- **File Manager → public_html → New file** named `.env`. Paste the contents of `dist/hostinger.env.txt` from your computer (it already has a fresh `APP_KEY`, `CRON_TOKEN` and `INSTALL_TOKEN`) and fill in `DB_NAME`, `DB_USER` and `DB_PASS`. Save. Keep a private copy: the site cannot read its saved secrets without the same `APP_KEY`.
+
+**5. Install**
+- Open `https://ngohiring.org/install/<INSTALL_TOKEN>` (the value from `.env`), enter your name, admin email and a password of 10+ characters, and press **Install / upgrade**.
+- Then delete the `INSTALL_TOKEN` line from `.env`, sign in at `https://ngohiring.org/adminhiring` and turn on two-factor authentication (Profile).
+
+**6. Then:** SSL and Force HTTPS (section 5), the two cron jobs (section 6, using the `public_html` path: `/home/USER/domains/ngohiring.org/public_html/cron/run.php` and `.../public_html/cron/mail.php`), email (section 7) and the checklist in section 8.
+
+**When an update changes the database** (new tables or columns; noted in the commit or in this guide), run the upgrade once after it deploys: with SSH, `cd ~/domains/ngohiring.org/public_html && php cli/install.php --no-schema`; without SSH, see "Updating the code" at the end of this guide. Then *System health → Clear caches*.
+
+The manual steps below (sections 1–4) are only needed if you upload files without GitHub.
+
 ## 1. Create the database
 hPanel → **Databases → MySQL Databases** → create a database + user with a strong password. Note host (usually `localhost`), name, user, password.
 
