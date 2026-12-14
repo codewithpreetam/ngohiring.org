@@ -47,11 +47,51 @@ final class InstallController
             ], static function (string $m) use (&$log): void { $log[] = $m; });
         } catch (\Throwable $e) {
             error_log('[install] ' . $e->getMessage());
+            if ($e instanceof \PDOException) {
+                $log = array_merge($log, self::dbDiagnosis($e));
+            }
             $this->page($p['token'], 'Installation stopped: ' . $e->getMessage() . ' — check the database details in .env and try again.', $log);
             return;
         }
         @file_put_contents(Installer::lockFile(), 'installed ' . gmdate('c') . "\n");
         $this->page($p['token'], null, $log, true);
+    }
+
+    /**
+     * What the installer read from .env, to find a database problem without SSH. Never shows the password itself,
+     * only its length and whether it starts or ends with a space or quote. Only reachable with the install token.
+     * @return string[]
+     */
+    private static function dbDiagnosis(\PDOException $e): array
+    {
+        $file = BASE_PATH . '/.env';
+        $raw = is_file($file) ? (string) file_get_contents($file) : '';
+        $count = static fn (string $k): int => preg_match_all('/^\s*' . $k . '\s*=/m', $raw);
+        $pass = (string) env('DB_PASS', '');
+        $out = ['', 'What the installer read from ' . $file . (is_file($file) ? '' : ' (FILE NOT FOUND)') . ':'];
+        foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER'] as $k) {
+            $out[] = '  ' . $k . ' = "' . (string) env($k, '') . '"' . ($count($k) > 1 ? '  (appears ' . $count($k) . ' times; the LAST one is used)' : '');
+        }
+        $edge = $pass !== '' && (preg_match('/^[\s"\'`]|[\s"\'`]$/', $pass) === 1);
+        $out[] = '  DB_PASS = ' . ($pass === '' ? 'EMPTY' : strlen($pass) . ' characters') . ($edge ? '  (WARNING: starts or ends with a space or quote mark)' : '') . ($count('DB_PASS') > 1 ? '  (appears ' . $count('DB_PASS') . ' times; the LAST one is used)' : '');
+        // Which host answers with these credentials? (5-second limit each.)
+        foreach (array_unique(['localhost', '127.0.0.1', (string) env('DB_HOST', 'localhost')]) as $h) {
+            try {
+                new \PDO(sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $h, env('DB_PORT', '3306'), env('DB_NAME', '')), (string) env('DB_USER', ''), $pass, [\PDO::ATTR_TIMEOUT => 5, \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+                $out[] = '  Test with host "' . $h . '": CONNECTED' . ($h !== env('DB_HOST', 'localhost') ? '  → set DB_HOST=' . $h . ' in .env' : '');
+            } catch (\Throwable $t) {
+                $out[] = '  Test with host "' . $h . '": ' . preg_replace('/\s+/', ' ', $t->getMessage());
+            }
+        }
+        $code = (int) ($e->errorInfo[1] ?? 0);
+        $out[] = '';
+        $out[] = match (true) {
+            $code === 1045 => 'MySQL rejected this user + password. In hPanel → Databases → MySQL Databases, change the password of ' . env('DB_USER', '') . ' (letters and numbers only), paste it after DB_PASS= and save .env.',
+            in_array($code, [1044, 1049], true) => 'The user cannot open this database. Check DB_NAME is the full name (with the u…_ prefix) and that the user is linked to that database in hPanel.',
+            $code === 2002 => 'No database server at this host. Use DB_HOST=localhost.',
+            default => 'Check the four values above against hPanel → Databases → MySQL Databases.',
+        };
+        return $out;
     }
 
     private function guard(string $token): void
