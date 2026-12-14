@@ -31,6 +31,13 @@ if (PHP_SAPI === 'cli-server') {
     }
 }
 
+// Old WordPress addresses → their new pages (one 301, before the trailing-slash fix below).
+$legacy = App\Services\LegacyRedirects::target((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
+if ($legacy !== null) {
+    header('Location: ' . base_url() . $legacy, true, 301);
+    exit;
+}
+
 // One address per page: on the live site, www./alias hosts go to APP_URL's host, and /path/ to /path.
 if (PHP_SAPI !== 'cli-server' && env('APP_ENV', 'production') === 'production') {
     $want = (string) parse_url(base_url(), PHP_URL_HOST);

@@ -311,5 +311,19 @@ if ($dbUp ?? false) {
 }
 $visit();
 
+section('Old WordPress addresses');
+$L = static fn (string $p) => App\Services\LegacyRedirects::target($p);
+ok($L('/about-us/') === '/about' && $L('/contact-us') === '/contact', 'about-us and contact-us go to the new pages');
+ok($L('/category/jobs/education/') === '/education-jobs' && $L('/category/jobs/education/page/3/') === '/education-jobs', 'old category pages (and their pagination) go to the new category page');
+ok($L('/category/blog/some-old-post/') === '/blog', 'old blog addresses go to /blog');
+ok($L('/wp-sitemap-posts-post-1.xml') === '/sitemap.xml' && $L('/category-sitemap.xml') === '/sitemap-categories.xml', 'old sitemaps go to the new ones');
+ok($L('/') === null && $L('/jobs') === null && $L('/education-jobs') === null && $L('/about') === null && $L('/sitemap-categories.xml') === null, 'current pages are never redirected');
+foreach (['/about', '/contact', '/blog', '/jobs', '/schemes', '/education-jobs', '/public-health-jobs', '/livelihoods-rural-development-jobs', '/research-policy-jobs', '/international-development-jobs', '/communications-advocacy-jobs'] as $dest) {
+    $known[] = $dest;
+}
+$r = new ReflectionClassConstant(App\Services\LegacyRedirects::class, 'EXACT');
+$bad = array_filter($r->getValue(), static fn ($to) => !str_ends_with($to, '.xml') && $to !== '/feed/jobs.xml' && !in_array($to, $known, true));
+ok($bad === [], 'every redirect points to a known page');
+
 echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
 exit($fail ? 1 : 0);
