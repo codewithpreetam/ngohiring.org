@@ -340,6 +340,13 @@ ok($N::sentenceEmploymentType('<p>This is a full-time position.</p>') === 'FULL_
 $gh = (new App\Services\Scraper\Adapters\GreenhouseAdapter())->map(['title' => 'Analyst', 'absolute_url' => 'https://x', 'id' => 1, 'metadata' => [['name' => 'Employment Type', 'value' => 'Fixed-term']]], ['cfg' => [], 'organisation' => 'X']);
 ok(($gh['employmentType'] ?? null) === 'TEMPORARY', 'Greenhouse "Employment Type" field is used');
 
+section('Placeholder locations and office countries');
+$LP = App\Services\Scraper\LocationParser::class;
+ok(!isset($LP::parse('City, Country', null)['jobLocation']) && !isset($LP::parse('Any of our Countries of Operations', null)['jobLocation']), 'placeholder text such as "City, Country" is not saved as a place');
+$gm = (new App\Services\Scraper\Adapters\GreenhouseAdapter())->map(['title' => 'Field Officer', 'absolute_url' => 'https://x', 'id' => 2, 'location' => ['name' => 'Magarini'], 'offices' => [['name' => 'Kenya']]], ['cfg' => [], 'organisation' => 'X']);
+ok(($gm['jobLocation'][0]['address']['addressCountry'] ?? null) === 'KE', 'Greenhouse office supplies the country when the location text has none');
+ok(App\Services\Seo::jobTitleTag(['title' => 'Associate', 'org_name' => 'Room to Read', 'city' => null, 'state' => 'Bihar'], true) === 'Associate Jobs at Room to Read, Bihar', 'job title uses the state when there is no city');
+
 section('Old WordPress addresses');
 $L = static fn (string $p) => App\Services\LegacyRedirects::target($p);
 ok($L('/about-us/') === '/about' && $L('/contact-us') === '/contact', 'about-us and contact-us go to the new pages');

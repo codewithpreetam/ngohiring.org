@@ -32,7 +32,7 @@ final class LocationParser
         $unknown = [];
         foreach ($tokens as $tok) {
             $tok = trim($tok, " .-");
-            if ($tok === '' || in_array(mb_strtolower($tok), self::GENERIC, true)) {
+            if ($tok === '' || in_array(mb_strtolower($tok), self::GENERIC, true) || self::placeholder($tok)) {
                 continue;
             }
             if (strlen($tok) === 2 && $tok !== 'IN' && in_array(strtoupper($tok), Geo::US_STATES, true) && ($cities || $unknown)) {
@@ -108,6 +108,14 @@ final class LocationParser
             $out['_work_mode'] = 'hybrid';
         }
         return $out;
+    }
+
+    /** Placeholder text from job boards that is not a place: "City", "Country", "Countries of Operations", "Any European country…". */
+    public static function placeholder(string $tok): bool
+    {
+        $t = mb_strtolower(trim($tok));
+        return in_array($t, ['city', 'country', 'state', 'location', 'locations', 'tbc', 'tba', 'various locations', 'multiple countries', 'several countries'], true)
+            || (bool) preg_match('/\bcountries of operations?\b|^(any|all|multiple|various|several)\b|\bsubject to\b|\bability to employ\b/u', $t);
     }
 
     private static function place(?string $city, ?string $state, ?string $country): array

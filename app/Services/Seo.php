@@ -366,7 +366,8 @@ final class Seo
     {
         $role = self::jobTitleForGoogle((string) $job['title']);
         $org = trim((string) $job['org_name']);
-        $city = trim((string) ($job['city'] ?? ''));
+        // City, else the state ("India - Bihar" jobs), so similar vacancies in different places keep different titles.
+        $city = trim((string) ($job['city'] ?? '')) ?: trim((string) ($job['state'] ?? ''));
         $at = $city !== '' ? ', ' . $city : '';
         $jobs = preg_match('/\bjobs?$/i', $role) ? $role : $role . ' Jobs';
         // Longest wording that fits ~60 characters; the city stays because it tells similar vacancies apart.

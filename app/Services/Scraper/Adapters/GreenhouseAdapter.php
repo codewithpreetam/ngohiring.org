@@ -46,6 +46,16 @@ final class GreenhouseAdapter implements AdapterInterface
         }
     }
 
+    private static function hasCountry(array $loc): bool
+    {
+        foreach ((array) ($loc['jobLocation'] ?? []) as $p) {
+            if (!empty($p['address']['addressCountry'])) {
+                return true;
+            }
+        }
+        return !empty($loc['applicantLocationRequirements']);
+    }
+
     public function map(array $j, array $source): array
     {
         $cfg = $source['cfg'];
@@ -63,6 +73,13 @@ final class GreenhouseAdapter implements AdapterInterface
             $parseText .= ' (Remote)';
         }
         $loc = LocationParser::parse($parseText, $cfg['default_country'] ?? null);
+        // No country in the location text ("Magarini", "LUKULA AU KONGO CENTRAL")? Use the job's office (e.g. "Kenya", "DRC").
+        if ($offices && $locText !== '' && !self::hasCountry($loc)) {
+            $withOffice = LocationParser::parse($parseText . ', ' . implode(', ', $offices), $cfg['default_country'] ?? null);
+            if (self::hasCountry($withOffice)) {
+                $loc = $withOffice;
+            }
+        }
         $posting = [
             '@context' => 'https://schema.org',
             '@type' => 'JobPosting',
