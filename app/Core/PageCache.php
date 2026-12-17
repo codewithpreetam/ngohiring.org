@@ -85,7 +85,7 @@ final class PageCache
         fclose($fp);
         Security::sendHeaders();
         header('Content-Type: text/html; charset=utf-8');
-        header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
+        header('Cache-Control: private, no-cache'); // see Controller::render(): the CDN must not store country-specific pages
         header('Vary: Cookie, CF-IPCountry');
         header('X-Page-Cache: HIT');
         if (!empty($meta['robots'])) {

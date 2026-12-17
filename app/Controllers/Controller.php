@@ -19,7 +19,9 @@ abstract class Controller
         Ads::$pageType = $pageType;
         header('Vary: Cookie, CF-IPCountry');
         if ($cacheSeconds > 0 && session_status() !== PHP_SESSION_ACTIVE && !isset($_COOKIE['ngoh_rm']) && env('APP_ENV') === 'production') {
-            header('Cache-Control: public, max-age=' . $cacheSeconds . ', stale-while-revalidate=600');
+            // Not 'public': Hostinger's CDN ignores Vary: Cookie and would serve the India (₹) page to visitors who chose another
+            // country, and keep old pages after a deployment. The server's own page cache (App\Core\PageCache) keeps pages fast.
+            header('Cache-Control: private, no-cache');
         } else {
             header('Cache-Control: no-cache, private');
         }
