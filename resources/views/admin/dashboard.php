@@ -44,7 +44,7 @@
       <?php foreach ($runs as $r): ?><tr><td><a href="<?= e(admin_url('runs/' . $r['id'])) ?>">#<?= (int) $r['id'] ?></a> <span class="sub"><?= e($r['trigger_type']) ?><?= $r['source_name'] ? ' · ' . e($r['source_name']) : '' ?></span></td><td><?= a_status($r['status']) ?></td><td><?= (int) $r['items_found'] ?></td><td><?= (int) $r['items_published'] ?></td><td><?= (int) $r['items_invalid'] ?></td><td class="sub nowrap"><?= e(time_ago($r['started_at'])) ?></td></tr><?php endforeach; ?>
       <?php if (!$runs): ?><tr><td colspan="6" class="muted">No runs yet.</td></tr><?php endif; ?>
     </tbody></table></div>
-    <p class="small" style="margin:10px 0 0"><a href="<?= e(admin_url('duplicates')) ?>"><?= (int) $stats['duplicates'] ?> possible duplicate(s)</a> · <a href="<?= e(admin_url('reports')) ?>"><?= (int) $stats['reports'] ?> job report(s)</a></p>
+    <p class="small" style="margin:10px 0 0"><a href="<?= e(admin_url('duplicates')) ?>"><?= (int) $stats['duplicates'] ?> possible duplicate(s)</a><?php if ($stats['duplicates'] > 0): ?> <form method="post" action="<?= e(admin_url('duplicates/merge-all')) ?>" data-confirm="Merge all <?= (int) $stats['duplicates'] ?> possible duplicate pair(s)? The live job with the fuller description is kept in each pair; each merge can be undone under Duplicates → Merged." style="display:inline"><?= csrf_field() ?><button class="btn btn--sm" type="submit">Merge all</button></form><?php endif; ?> · <a href="<?= e(admin_url('reports')) ?>"><?= (int) $stats['reports'] ?> job report(s)</a></p>
   </div>
   <div class="card">
     <div class="card__head"><h2>Latest messages</h2><a class="small" href="<?= e(admin_url('messages')) ?>">Inbox →</a></div>
@@ -53,6 +53,14 @@
       <?php if (!$messages): ?><li class="muted">No messages yet.</li><?php endif; ?>
     </ul>
   </div>
+</div>
+
+<div class="card">
+  <div class="card__head"><h2>Latest jobs live on the site</h2><span class="muted small"><?= $lastLive ? 'Last new job: ' . e(format_date($lastLive, 'j M Y, H:i')) . ' IST (' . e(time_ago($lastLive)) . ')' : 'No live jobs yet' ?> · <a href="<?= e(admin_url('jobs?sort=live')) ?>">All jobs by live time →</a></span></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Job</th><th>Live on site (IST)</th><th>Added by</th></tr></thead><tbody>
+    <?php foreach ($newLive as $j): ?><tr><td><a href="<?= e(admin_url('jobs/' . $j['id'] . '/edit')) ?>"><?= e(str_limit($j['title'], 70)) ?></a><div class="sub"><?= e($j['org_name']) ?></div></td><td class="nowrap"><?= e(format_date($j['live_at'], 'j M Y, H:i')) ?><div class="sub"><?= e(time_ago($j['live_at'])) ?></div></td><td class="sub"><?= $j['posting_type'] === 'automated' ? 'Scraper' : 'Admin' ?></td></tr><?php endforeach; ?>
+    <?php if (!$newLive): ?><tr><td colspan="3" class="muted">No live jobs yet.</td></tr><?php endif; ?>
+  </tbody></table></div>
 </div>
 
 <div class="grid g2">

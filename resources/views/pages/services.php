@@ -10,6 +10,14 @@ $offers = [
     ['file', 'HR documentation & capacity building', 'Job descriptions, salary benchmarking, HR policies, appraisal formats and hiring-panel training, delivered with our partner Development Wala.', 'recruitment'],
 ];
 $roles = ['Programme managers & officers', 'Monitoring, evaluation, accountability & learning (MEAL)', 'Research & policy', 'Fundraising, partnerships & grants', 'CSR & ESG', 'Finance, accounts & compliance', 'HR & administration', 'Communications & advocacy', 'Field coordinators & mobilisers', 'Public health & nutrition', 'Education & skilling', 'Livelihoods & agriculture', 'Climate, environment & WASH', 'Gender, child rights & protection', 'Technology, data & GIS', 'Leadership & state heads'];
+$dwSignup = 'https://developmentwala.org/auth/signup/employer';
+$dwPost = 'https://developmentwala.org/dashboard/employer/post';
+$dwReach = [
+    ['globe', 'Development Wala job board', 'Your listing goes live on developmentwala.org, India\'s social sector job board.'],
+    ['briefcase', 'NGOHiring.org', 'Development Wala jobs are also listed here on NGOHiring, with your organisation\'s profile.'],
+    ['whatsapp', 'WhatsApp channel', 'Shared with job seekers who follow the Development Wala channel for new openings.'],
+    ['share', 'LinkedIn, Instagram & Facebook', 'Promoted to Development Wala\'s social media followers across the development sector.'],
+];
 $who = ['NGOs and non-profits', 'Trusts & foundations', 'CSR teams of companies', 'Social enterprises & impact start-ups', 'Research & policy institutes', 'International development organisations', 'Government programmes & PMUs', 'Implementation partners & consultancies'];
 $why = [
     ['heart', 'We know the sector', 'Our team has worked inside NGOs, CSR foundations and research organisations. We understand programme cycles, donor timelines and what a good field officer looks like.'],
@@ -27,7 +35,8 @@ $why = [
         <h1>Recruitment services for <span class="hl">NGOs</span> and social sector organisations</h1>
         <p class="lead">We provide recruitment services for NGOs and social sector organisations across India. From a single field officer to a state programme head, we find people who are skilled, committed to your cause and ready to stay.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
-          <a class="btn btn--primary btn--lg" href="#enquire"><?= icon('mail') ?> Share a hiring requirement</a>
+          <a class="btn btn--primary btn--lg" href="<?= e($dwSignup) ?>" target="_blank" rel="noopener"><?= icon('briefcase') ?> Post a job</a>
+          <a class="btn btn--ghost btn--lg" href="#enquire"><?= icon('mail') ?> Share a hiring requirement</a>
           <a class="btn btn--ghost btn--lg" href="<?= e(url('candidates')) ?>">Browse Candidate Spotlight</a>
         </div>
         <ul class="ticks" style="margin-top:20px">
@@ -37,6 +46,46 @@ $why = [
         </ul>
       </div>
       <div class="hero-art" aria-hidden="true"><?php partial('partials/hero-photo', ['photo' => 'professional']); ?></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--white" id="post-a-job">
+  <div class="container grid grid-2" style="gap:48px;align-items:center">
+    <div>
+      <span class="kicker">For employers</span>
+      <h2>Post a job with Development Wala</h2>
+      <p class="muted">Job postings for NGOHiring are managed through our partner platform, Development Wala. Create an employer account on developmentwala.org and post your jobs, internships, fellowships and consultancies from one dashboard.</p>
+      <p><strong>Jobs posted on Development Wala are shared across all its platforms</strong>: the job board, NGOHiring.org, its WhatsApp channel and its social media pages. That wider reach puts your vacancy in front of more people from the development sector, so you get more relevant, quality applications.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <a class="btn btn--primary" href="<?= e($dwSignup) ?>" target="_blank" rel="noopener"><?= icon('briefcase') ?> Create an employer account</a>
+        <a class="btn btn--ghost" href="<?= e($dwPost) ?>" target="_blank" rel="noopener">Already registered? Post a job <?= icon('external') ?></a>
+      </div>
+      <p class="small muted" style="margin-top:10px">Opens developmentwala.org in a new tab.</p>
+    </div>
+    <div class="grid g2" style="gap:14px">
+      <?php foreach ($dwReach as [$ic, $t, $d]): ?>
+        <div class="card" style="padding:18px">
+          <span class="cat-tile__ico" style="margin-bottom:10px"><?= icon($ic) ?></span>
+          <h3 style="font-size:1rem;margin:0 0 4px"><?= e($t) ?></h3>
+          <p class="muted small" style="margin:0"><?= e($d) ?></p>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="advertise">
+  <div class="container">
+    <div class="card" style="padding:32px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <div style="flex:1 1 420px">
+        <span class="kicker">Advertising</span>
+        <h2 style="margin-top:4px">Advertise your jobs with Development Wala</h2>
+        <p class="muted" style="margin:0">Need more visibility for an urgent or senior role, a fellowship or a recruitment drive? Feature it at the top of NGOHiring and Development Wala, in our newsletter and across Development Wala's WhatsApp and social media channels. Tell us what you are hiring for and we will suggest the right package.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn--primary btn--lg" href="<?= e(url('contact', ['service' => 'advertising'])) ?>"><?= icon('megaphone') ?> Advertise your jobs</a>
+      </div>
     </div>
   </div>
 </section>

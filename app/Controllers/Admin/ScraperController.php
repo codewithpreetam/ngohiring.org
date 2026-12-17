@@ -268,41 +268,86 @@ final class ScraperController extends Base
             DB::update('duplicate_candidates', ['status' => 'dismissed', 'decided_by' => $me['id'], 'decided_at' => now_utc()], 'id = :id', ['id' => $d['id']]);
         } elseif ($action === 'merge' && $d['status'] === 'pending') {
             $keep = (int) (Request::int('keep') === (int) $d['candidate_job_id'] ? $d['candidate_job_id'] : $d['job_id']);
-            $drop = $keep === (int) $d['job_id'] ? (int) $d['candidate_job_id'] : (int) $d['job_id'];
-            DB::tx(function () use ($d, $keep, $drop, $me) {
-                $snapshot = ['keep' => $keep, 'drop' => $drop, 'drop_status' => DB::val('SELECT status FROM jobs WHERE id = ?', [$drop]),
-                    'moved_sources' => DB::col('SELECT id FROM job_sources WHERE job_id = ?', [$drop]), 'moved_raw' => DB::col('SELECT id FROM raw_jobs WHERE job_id = ?', [$drop])];
-                $p1 = [];
-                $ids = DB::col('SELECT id FROM job_sources WHERE job_id = ?', [$drop]);
-                foreach ($ids as $jsId) {
-                    $row = DB::one('SELECT source_id, url_hash FROM job_sources WHERE id = ?', [$jsId]);
-                    $exists = DB::val('SELECT 1 FROM job_sources WHERE job_id = ? AND source_id = ? AND url_hash = ?', [$keep, $row['source_id'], $row['url_hash']]);
-                    if (!$exists) {
-                        DB::run('UPDATE job_sources SET job_id = ? WHERE id = ?', [$keep, $jsId]);
-                    }
-                }
-                DB::run('UPDATE raw_jobs SET job_id = ? WHERE job_id = ?', [$keep, $drop]);
-                DB::run("UPDATE jobs SET status = 'archived', closed_reason = ? WHERE id = ?", ['Merged into #' . $keep, $drop]);
-                DB::update('duplicate_candidates', ['status' => 'merged', 'decided_by' => $me['id'], 'decided_at' => now_utc(), 'merge_snapshot' => json_encode($snapshot)], 'id = :id', ['id' => $d['id']]);
-            });
+            self::mergePair($d, $keep, (int) $me['id']);
         } elseif ($action === 'undo' && $d['status'] === 'merged') {
-            $s = json_decode((string) $d['merge_snapshot'], true) ?: [];
-            if ($s) {
-                DB::tx(function () use ($s, $d) {
-                    $pp = [];
-                    if ($s['moved_sources']) {
-                        DB::run('UPDATE job_sources SET job_id = :drop WHERE id IN ' . DB::in('js', $s['moved_sources'], $pp), $pp + ['drop' => $s['drop']]);
-                    }
-                    $pp = [];
-                    if ($s['moved_raw']) {
-                        DB::run('UPDATE raw_jobs SET job_id = :drop WHERE id IN ' . DB::in('rj', $s['moved_raw'], $pp), $pp + ['drop' => $s['drop']]);
-                    }
-                    DB::run('UPDATE jobs SET status = ?, closed_reason = NULL WHERE id = ?', [$s['drop_status'] ?: 'published', $s['drop']]);
-                    DB::update('duplicate_candidates', ['status' => 'pending', 'merge_snapshot' => null, 'decided_at' => null, 'decided_by' => null], 'id = :id', ['id' => $d['id']]);
-                });
-            }
+            self::undoMerge($d);
         }
         Audit::log('duplicate.' . $action, 'duplicate', (int) $d['id']);
         $this->done('Done.', back_url(admin_url('duplicates')));
+    }
+
+    /** Merge every pair still to review, keeping the better job of each pair (see pickKeeper()). */
+    public function duplicatesMergeAll(): void
+    {
+        $me = $this->auth('content.manage');
+        $merged = 0;
+        $resolved = 0;
+        foreach (DB::all("SELECT * FROM duplicate_candidates WHERE status = 'pending' ORDER BY score DESC, id ASC") as $d) {
+            $a = DB::one('SELECT id, status, closed_reason FROM jobs WHERE id = ?', [$d['job_id']]);
+            $b = DB::one('SELECT id, status, closed_reason FROM jobs WHERE id = ?', [$d['candidate_job_id']]);
+            // One side already merged away (e.g. earlier in this loop) or deleted: nothing left to merge.
+            if (!$a || !$b || $a['status'] === 'archived' || $b['status'] === 'archived') {
+                DB::update('duplicate_candidates', ['status' => 'merged', 'decided_by' => $me['id'], 'decided_at' => now_utc()], 'id = :id', ['id' => $d['id']]);
+                $resolved++;
+                continue;
+            }
+            self::mergePair($d, self::pickKeeper((int) $d['job_id'], (int) $d['candidate_job_id']), (int) $me['id']);
+            $merged++;
+        }
+        Audit::log('duplicate.merge_all', 'duplicate', null, ['merged' => $merged, 'already_resolved' => $resolved]);
+        $this->done($merged . ' duplicate pair(s) merged' . ($resolved ? ', ' . $resolved . ' already resolved' : '') . '. Each merge can be undone under Merged.', admin_url('duplicates'));
+    }
+
+    /** Keep the live job; then the one with the longer description; then the older one. */
+    public static function pickKeeper(int $a, int $b): int
+    {
+        $rows = [];
+        foreach ([$a, $b] as $id) {
+            $j = DB::one('SELECT id, status, CHAR_LENGTH(COALESCE(description, \'\')) len FROM jobs WHERE id = ?', [$id]);
+            $rows[] = [$j && $j['status'] === 'published' ? 1 : 0, (int) ($j['len'] ?? 0), -$id, $id];
+        }
+        rsort($rows);
+        return (int) $rows[0][3];
+    }
+
+    private static function mergePair(array $d, int $keep, int $adminId): void
+    {
+        $me = ['id' => $adminId];
+        $drop = $keep === (int) $d['job_id'] ? (int) $d['candidate_job_id'] : (int) $d['job_id'];
+        DB::tx(function () use ($d, $keep, $drop, $me) {
+            $snapshot = ['keep' => $keep, 'drop' => $drop, 'drop_status' => DB::val('SELECT status FROM jobs WHERE id = ?', [$drop]),
+                'moved_sources' => DB::col('SELECT id FROM job_sources WHERE job_id = ?', [$drop]), 'moved_raw' => DB::col('SELECT id FROM raw_jobs WHERE job_id = ?', [$drop])];
+            $p1 = [];
+            $ids = DB::col('SELECT id FROM job_sources WHERE job_id = ?', [$drop]);
+            foreach ($ids as $jsId) {
+                $row = DB::one('SELECT source_id, url_hash FROM job_sources WHERE id = ?', [$jsId]);
+                $exists = DB::val('SELECT 1 FROM job_sources WHERE job_id = ? AND source_id = ? AND url_hash = ?', [$keep, $row['source_id'], $row['url_hash']]);
+                if (!$exists) {
+                    DB::run('UPDATE job_sources SET job_id = ? WHERE id = ?', [$keep, $jsId]);
+                }
+            }
+            DB::run('UPDATE raw_jobs SET job_id = ? WHERE job_id = ?', [$keep, $drop]);
+            DB::run("UPDATE jobs SET status = 'archived', closed_reason = ? WHERE id = ?", ['Merged into #' . $keep, $drop]);
+            DB::update('duplicate_candidates', ['status' => 'merged', 'decided_by' => $me['id'], 'decided_at' => now_utc(), 'merge_snapshot' => json_encode($snapshot)], 'id = :id', ['id' => $d['id']]);
+        });
+    }
+
+    private static function undoMerge(array $d): void
+    {
+        $s = json_decode((string) $d['merge_snapshot'], true) ?: [];
+        if ($s) {
+            DB::tx(function () use ($s, $d) {
+                $pp = [];
+                if ($s['moved_sources']) {
+                    DB::run('UPDATE job_sources SET job_id = :drop WHERE id IN ' . DB::in('js', $s['moved_sources'], $pp), $pp + ['drop' => $s['drop']]);
+                }
+                $pp = [];
+                if ($s['moved_raw']) {
+                    DB::run('UPDATE raw_jobs SET job_id = :drop WHERE id IN ' . DB::in('rj', $s['moved_raw'], $pp), $pp + ['drop' => $s['drop']]);
+                }
+                DB::run('UPDATE jobs SET status = ?, closed_reason = NULL WHERE id = ?', [$s['drop_status'] ?: 'published', $s['drop']]);
+                DB::update('duplicate_candidates', ['status' => 'pending', 'merge_snapshot' => null, 'decided_at' => null, 'decided_by' => null], 'id = :id', ['id' => $d['id']]);
+            });
+        }
     }
 }

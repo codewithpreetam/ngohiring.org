@@ -44,11 +44,25 @@ final class PageCache
         return strlen((string) ($_SERVER['QUERY_STRING'] ?? '')) <= 300;
     }
 
+    /** Changes on every Git deployment (Hostinger updates .git/FETCH_HEAD), so visitors never get pages cached before an update. */
+    private static function deployVersion(): string
+    {
+        static $v = null;
+        if ($v === null) {
+            $t = 0;
+            foreach (['FETCH_HEAD', 'ORIG_HEAD', 'index'] as $f) {
+                $t = max($t, (int) @filemtime(BASE_PATH . '/.git/' . $f));
+            }
+            $v = (string) $t;
+        }
+        return $v;
+    }
+
     private static function file(): string
     {
         $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
         // One copy per visitor country: prices, salary filter and the flag menu differ (see App\Services\Region).
-        return self::dir() . '/' . sha1($host . '|' . \App\Services\Region::cacheKey() . '|' . ($_SERVER['REQUEST_URI'] ?? '/')) . '.html';
+        return self::dir() . '/' . sha1($host . '|' . self::deployVersion() . '|' . \App\Services\Region::cacheKey() . '|' . ($_SERVER['REQUEST_URI'] ?? '/')) . '.html';
     }
 
     /** Serve a cached copy if one is fresh. Called from public/index.php before routing. */

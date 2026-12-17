@@ -1,5 +1,8 @@
 <div class="tabs"><?php foreach (['pending' => 'To review', 'merged' => 'Merged', 'dismissed' => 'Not duplicates'] as $k => $l): ?><a href="<?= e(admin_url('duplicates?status=' . $k)) ?>" class="<?= $status === $k ? 'is-active' : '' ?>"><?= $l ?></a><?php endforeach; ?></div>
 <p class="muted small">Likely duplicates are flagged when title, organisation and location are very similar. Merging keeps one job, moves its source links to it and archives the other. Merges can be undone.</p>
+<?php if ($status === 'pending' && $rows): ?>
+<form method="post" action="<?= e(admin_url('duplicates/merge-all')) ?>" data-confirm="Merge all <?= count($rows) ?> pair(s)? For each pair the live job with the fuller description is kept and the other is archived. You can undo each merge under Merged." style="margin:0 0 14px"><?= csrf_field() ?><button class="btn btn--primary" type="submit">Merge all <?= count($rows) ?> duplicate pair(s)</button> <span class="small muted">Keeps the live job with the fuller description in each pair.</span></form>
+<?php endif; ?>
 <?php foreach ($rows as $d): $reasons = (string) $d['reasons']; ?>
 <div class="card">
   <div class="card__head"><h3 style="margin:0">Similarity <?= (int) round((float) $d['score']) ?>%</h3><span class="sub"><?= e($reasons) ?></span></div>

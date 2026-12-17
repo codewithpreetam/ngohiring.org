@@ -112,7 +112,8 @@ final class Normalizer
             'postal_code' => $primary['postal_code'],
             'street_address' => $primary['street_address'],
             'work_mode' => $workMode,
-            'employment_type' => self::employmentType($p['employmentType'] ?? null) ?? self::statedEmploymentType((string) ($p['description'] ?? '')),
+            'employment_type' => self::employmentType($p['employmentType'] ?? null) ?? self::statedEmploymentType((string) ($p['description'] ?? ''))
+                ?? self::titleEmploymentType((string) ($p['title'] ?? '')) ?? self::sentenceEmploymentType((string) ($p['description'] ?? '')),
             'salary_min' => $sMin,
             'salary_max' => $sMax,
             'salary_currency' => $sCur,
@@ -178,6 +179,34 @@ final class Normalizer
             (bool) preg_match('/consult|contract|freelance/', $v) => 'CONTRACTOR',
             (bool) preg_match('/full[\s\-]?time|permanent|regular/', $v) => 'FULL_TIME',
             (bool) preg_match('/temporary|fixed[\s\-]?term/', $v) => 'TEMPORARY',
+            default => null,
+        };
+    }
+
+    /** Employment type named in the job title itself ("Programme Intern", "M&E Consultant", "Part-time Accountant"). */
+    public static function titleEmploymentType(string $title): ?string
+    {
+        $t = mb_strtolower($title);
+        return match (true) {
+            (bool) preg_match('/\bintern(ship)?s?\b/', $t) => 'INTERN',
+            (bool) preg_match('/\bvolunteers?\b/', $t) => 'VOLUNTEER',
+            (bool) preg_match('/\bpart[\s\-]?time\b/', $t) => 'PART_TIME',
+            (bool) preg_match('/\b(consultants?|consultancy|freelance|freelancer)\b/', $t) => 'CONTRACTOR',
+            (bool) preg_match('/\bfull[\s\-]?time\b/', $t) => 'FULL_TIME',
+            default => null,
+        };
+    }
+
+    /** Only an explicit sentence such as "This is a full-time position" or "a 12-month contract role" counts. */
+    public static function sentenceEmploymentType(string $html): ?string
+    {
+        $text = mb_strtolower(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
+        $noun = '(position|role|job|post|opportunity|assignment|engagement)';
+        return match (true) {
+            (bool) preg_match('/\b(is|be) an? (paid |unpaid )?internship\b|\bthis internship\b/', $text) => 'INTERN',
+            (bool) preg_match('/\b(is|be) an? (\d+[\s\-]?(month|year)s?[\s\-]?)?part[\s\-]?time ' . $noun . '/', $text) => 'PART_TIME',
+            (bool) preg_match('/\b(is|be) an? (\d+[\s\-]?(month|year)s?[\s\-]?)?(consultancy|consulting|contract|contractual|fixed[\s\-]?term) ' . $noun . '/', $text) => 'CONTRACTOR',
+            (bool) preg_match('/\b(is|be) an? (\d+[\s\-]?(month|year)s?[\s\-]?)?(full[\s\-]?time|permanent) ' . $noun . '/', $text) => 'FULL_TIME',
             default => null,
         };
     }

@@ -57,12 +57,12 @@ final class JobsController extends Base
             default => '1=1',
         };
         $where = implode(' AND ', $w);
-        $sorts = ['id' => 'j.id', 'title' => 'j.title', 'posted' => 'j.date_posted', 'deadline' => 'j.valid_through', 'views' => 'j.views', 'clicks' => 'j.apply_clicks'];
+        $sorts = ['id' => 'j.id', 'title' => 'j.title', 'posted' => 'j.date_posted', 'live' => 'COALESCE(j.publish_at, j.created_at)', 'deadline' => 'j.valid_through', 'views' => 'j.views', 'clicks' => 'j.apply_clicks'];
         $sort = $sorts[$_GET['sort'] ?? ''] ?? 'j.id';
         $dir = ($_GET['dir'] ?? '') === 'asc' ? 'ASC' : 'DESC';
         $pg = $this->paginate("SELECT COUNT(*) FROM jobs j WHERE {$where}", $p, 30);
         $jobs = DB::all("SELECT j.id, j.slug, j.title, j.org_name, j.city, j.country_code, j.status, j.posting_type, j.is_featured, j.is_urgent, j.is_demo, j.date_posted,
-                j.valid_through, j.views, j.apply_clicks, j.updated_at,
+                j.valid_through, j.views, j.apply_clicks, j.updated_at, COALESCE(j.publish_at, j.created_at) live_at,
                 (SELECT GROUP_CONCAT(c.name SEPARATOR ', ') FROM job_categories jc JOIN categories c ON c.id = jc.category_id WHERE jc.job_id = j.id) cats
             FROM jobs j WHERE {$where} ORDER BY {$sort} {$dir} LIMIT {$pg->perPage} OFFSET {$pg->offset}", $p);
         $counts = [];
@@ -174,7 +174,8 @@ final class JobsController extends Base
             'apply_url' => Sanitizer::url(Request::str('apply_url', 1000)),
             'apply_email' => Security::validEmail(Request::str('apply_email', 190)) ? Request::str('apply_email', 190) : null,
             'status' => $status,
-            'publish_at' => $status === 'scheduled' ? ($this->dt('publish_at') ?? now_utc()) : null,
+            'publish_at' => $status === 'scheduled' ? ($this->dt('publish_at') ?? now_utc())
+                : ($status === 'published' ? ($old && $old['status'] === 'published' ? ($old['publish_at'] ?? $old['created_at']) : now_utc()) : null),
             'is_featured' => Request::int('is_featured') ? 1 : 0,
             'is_urgent' => Request::int('is_urgent') ? 1 : 0,
             'full_description_allowed' => Request::int('full_description_allowed') ? 1 : 0,
@@ -271,7 +272,7 @@ final class JobsController extends Base
                 if (!Auth::can('content.publish')) {
                     abort(403);
                 }
-                DB::run("UPDATE jobs SET status = 'published', closed_reason = NULL, updated_at = :now WHERE id IN {$in}", $p + ['now' => $now]);
+                DB::run("UPDATE jobs SET publish_at = IF(status = 'published', COALESCE(publish_at, created_at), :now2), status = 'published', closed_reason = NULL, updated_at = :now WHERE id IN {$in}", $p + ['now' => $now, 'now2' => $now]);
                 break;
             case 'draft':
             case 'archived':

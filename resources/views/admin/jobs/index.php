@@ -25,7 +25,7 @@
     <button class="btn" type="submit">Apply to selected</button>
   </div>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th><input type="checkbox" data-check-all aria-label="Select all"></th><th><?= a_sort_link('title', 'Job') ?></th><th>Status</th><th>Categories</th><th><?= a_sort_link('posted', 'Posted') ?></th><th><?= a_sort_link('deadline', 'Deadline') ?></th><th><?= a_sort_link('views', 'Views') ?></th><th><?= a_sort_link('clicks', 'Clicks') ?></th><th></th></tr></thead>
+    <thead><tr><th><input type="checkbox" data-check-all aria-label="Select all"></th><th><?= a_sort_link('title', 'Job') ?></th><th>Status</th><th>Categories</th><th><?= a_sort_link('posted', 'Posted') ?></th><th><?= a_sort_link('live', 'Live on site') ?></th><th><?= a_sort_link('deadline', 'Deadline') ?></th><th><?= a_sort_link('views', 'Views') ?></th><th><?= a_sort_link('clicks', 'Clicks') ?></th><th></th></tr></thead>
     <tbody>
     <?php foreach ($jobs as $j): ?>
       <tr>
@@ -36,6 +36,7 @@
         <td><?= a_status($j['status']) ?></td>
         <td class="sub"><?= e($j['cats'] ?: '—') ?></td>
         <td class="sub nowrap"><?= e(format_date($j['date_posted'], 'j M Y')) ?></td>
+        <td class="sub nowrap" title="When this job appeared on NGOHiring (India time)"><?= in_array($j['status'], ['published', 'expired', 'closed', 'scheduled'], true) ? e(format_date($j['live_at'], 'j M Y, H:i')) : '—' ?></td>
         <td class="sub nowrap"><?= $j['valid_through'] ? e(format_date($j['valid_through'], 'j M Y')) : '—' ?></td>
         <td><?= number_format((int) $j['views']) ?></td>
         <td><?= number_format((int) $j['apply_clicks']) ?></td>

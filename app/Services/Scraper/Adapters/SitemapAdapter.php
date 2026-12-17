@@ -26,9 +26,41 @@ final class SitemapAdapter extends JsonLdAdapter
     {
         $cfg = $source['cfg'];
         $urls = $this->collect($http, (string) ($cfg['sitemap_url'] ?? ''), (string) ($cfg['url_pattern'] ?? ''), $log, 0);
-        arsort($urls);
-        $source['cfg'] = ['detail_urls' => array_slice(array_keys($urls), 0, $limit), 'listing_urls' => []];
+        $source['cfg'] = ['detail_urls' => array_slice(self::order($urls, (int) ($source['id'] ?? 0)), 0, $limit), 'listing_urls' => []];
         yield from parent::fetch($source, $http, $log, $limit);
+    }
+
+    /**
+     * New vacancies first (never fetched from this source), newest lastmod first; then the ones checked longest ago.
+     * A run that stops at its time limit therefore still adds every new job, and the next run carries on where it stopped
+     * instead of re-reading the same pages.
+     * @param array<string,int> $urls url => lastmod
+     * @return string[]
+     */
+    public static function order(array $urls, int $sourceId): array
+    {
+        $checked = [];
+        if ($sourceId > 0) {
+            try {
+                foreach (\App\Core\DB::all('SELECT url_hash, updated_at FROM raw_jobs WHERE source_id = ?', [$sourceId]) as $r) {
+                    $checked[$r['url_hash']] = (string) $r['updated_at'];
+                }
+            } catch (\Throwable) {
+            }
+        }
+        $new = [];
+        $known = [];
+        foreach ($urls as $u => $lastmod) {
+            $h = \App\Services\Scraper\Deduplicator::urlHash((string) $u);
+            if (isset($checked[$h])) {
+                $known[$u] = $checked[$h];
+            } else {
+                $new[$u] = $lastmod;
+            }
+        }
+        arsort($new);
+        asort($known);
+        return array_merge(array_map('strval', array_keys($new)), array_map('strval', array_keys($known)));
     }
 
     /** @return array<string,int> url => lastmod timestamp */

@@ -79,6 +79,15 @@ final class GreenhouseAdapter implements AdapterInterface
             'directApply' => false,
             '_location_text' => $locText,
         ];
+        // The employer's own "Employment Type" field, when the board publishes it (e.g. Permanent, Fixed-term, Intern).
+        foreach ((array) ($j['metadata'] ?? []) as $m) {
+            if (is_array($m) && strcasecmp(trim((string) ($m['name'] ?? '')), 'Employment Type') === 0 && is_string($m['value'] ?? null)) {
+                $et = \App\Services\Scraper\Normalizer::statedEmploymentType('Employment type: ' . $m['value']);
+                if ($et) {
+                    $posting['employmentType'] = $et;
+                }
+            }
+        }
         if (!empty($j['application_deadline'])) {
             $posting['validThrough'] = $j['application_deadline'];
         }

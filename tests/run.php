@@ -325,6 +325,21 @@ ok($nl('Kenya - Nairobi', 'KE') === ['Nairobi', null, 'KE'], 'international "Cou
 ok($nl('Remote - India', 'IN') === [null, null, 'IN'], '"Remote - India" is not saved as a city');
 ok($nl('Bengaluru', 'IN') === ['Bengaluru', 'Karnataka', 'IN'] && $nl('London', 'GB') === ['London', null, 'GB'], 'simple locations are unchanged');
 
+section('Scraper: new jobs first, employment type');
+$ord = App\Services\Scraper\Adapters\SitemapAdapter::order(['https://e.org/jobs/old' => 100, 'https://e.org/jobs/newest' => 300, 'https://e.org/jobs/mid' => 200], 0);
+ok($ord === ['https://e.org/jobs/newest', 'https://e.org/jobs/mid', 'https://e.org/jobs/old'], 'sitemap URLs never fetched before come first, newest first');
+$dwId = (int) App\Core\DB::val('SELECT source_id FROM raw_jobs GROUP BY source_id ORDER BY COUNT(*) DESC LIMIT 1');
+if ($dwId) {
+    $knownUrl = (string) App\Core\DB::val('SELECT source_url FROM raw_jobs WHERE source_id = ? ORDER BY id LIMIT 1', [$dwId]);
+    $o = App\Services\Scraper\Adapters\SitemapAdapter::order([$knownUrl => 999, 'https://e.org/jobs/brand-new-' . time() => 1], $dwId);
+    ok($o[0] !== $knownUrl, 'a job already read from the source waits behind new ones');
+}
+$N = App\Services\Scraper\Normalizer::class;
+ok($N::titleEmploymentType('Programme Intern') === 'INTERN' && $N::titleEmploymentType('M&E Consultant') === 'CONTRACTOR' && $N::titleEmploymentType('Internal Auditor') === null, 'employment type from the job title, without false matches');
+ok($N::sentenceEmploymentType('<p>This is a full-time position.</p>') === 'FULL_TIME' && $N::sentenceEmploymentType('<p>We are a full-time team.</p>') === null, 'employment type only from an explicit sentence');
+$gh = (new App\Services\Scraper\Adapters\GreenhouseAdapter())->map(['title' => 'Analyst', 'absolute_url' => 'https://x', 'id' => 1, 'metadata' => [['name' => 'Employment Type', 'value' => 'Fixed-term']]], ['cfg' => [], 'organisation' => 'X']);
+ok(($gh['employmentType'] ?? null) === 'TEMPORARY', 'Greenhouse "Employment Type" field is used');
+
 section('Old WordPress addresses');
 $L = static fn (string $p) => App\Services\LegacyRedirects::target($p);
 ok($L('/about-us/') === '/about' && $L('/contact-us') === '/contact', 'about-us and contact-us go to the new pages');

@@ -44,6 +44,8 @@ final class DashboardController extends Base
             'runs' => DB::all('SELECT r.*, s.name source_name FROM scraper_runs r LEFT JOIN sources s ON s.id = r.source_id ORDER BY r.id DESC LIMIT 6'),
             'failing' => DB::all('SELECT id, name, consecutive_failures, last_error FROM sources WHERE enabled = 1 AND consecutive_failures > 0 ORDER BY consecutive_failures DESC LIMIT 5'),
             'messages' => DB::all('SELECT id, kind, name, subject, service, status, created_at FROM contact_messages ORDER BY id DESC LIMIT 6'),
+            'newLive' => DB::all("SELECT j.id, j.slug, j.title, j.org_name, j.posting_type, COALESCE(j.publish_at, j.created_at) live_at FROM jobs j WHERE {$v} ORDER BY live_at DESC, j.id DESC LIMIT 8"),
+            'lastLive' => DB::val("SELECT MAX(COALESCE(j.publish_at, j.created_at)) FROM jobs j WHERE {$v}"),
             'topJobs' => DB::all("SELECT id, slug, title, org_name, views, apply_clicks FROM jobs j WHERE {$v} ORDER BY views DESC LIMIT 6"),
             'byCat' => DB::all("SELECT c.name, COUNT(*) n FROM jobs j JOIN job_categories jc ON jc.job_id = j.id JOIN categories c ON c.id = jc.category_id WHERE {$v} GROUP BY c.id ORDER BY n DESC LIMIT 8"),
             'weak' => !empty($_SESSION['weak_password']),

@@ -167,3 +167,11 @@ There are three price tiers, so people pay a fair amount for where they live:
 - **Choosing India to pay less:** anyone can pick India in the flag menu and pay in rupees. The fairer dollar prices make this less tempting, and the amounts involved are small.
 
 **Payments in dollars** go through the same Razorpay account. Razorpay only accepts them once **International payments** is switched on for your account (Razorpay Dashboard → Account & Settings → International payments; Razorpay checks your website and may ask for documents). Until then, dollar payments fail at checkout; Indian payments are unaffected. Each payment is stored in its own currency, and the admin totals show rupees and dollars separately (e.g. "₹1,245 + $27").
+
+## Updates — 17 Dec 2026
+- **Merge all duplicates:** *Dashboard → Scraper card* and *Duplicates* have a **Merge all** button. In each pair it keeps the live job with the fuller description (then the older one) and archives the other. Every merge can still be undone under *Duplicates → Merged*.
+- **When a job went live:** the dashboard's **Latest jobs live on the site** card and the **Live on site** column in *Jobs* (sortable) show the date and time (IST) each job appeared on NGOHiring. Approving a job from *Needs review* now records the approval time as its live time.
+- **Scraper:** sitemap-based sources (Development Wala, Workday career sites) now read job pages they have never seen first, then the ones checked longest ago, so new vacancies are added on every run even when a run hits its time limit. The scheduled cron run gets up to 20 minutes (setting `scraper_cron_time_budget`, default 1200 seconds) and looks up up to 60 missing organisation logos per run.
+- **Employment type:** also taken from the job title ("Intern", "Consultant", "Part-time"), from an explicit sentence ("This is a full-time position") and from a Greenhouse board's own "Employment Type" field. Nothing is guessed beyond that.
+- **Old WordPress addresses** (about-us, contact-us, /category/…, old sitemaps) redirect permanently to their new pages.
+- **Employers page (/services):** "Post a job" sends employers to Development Wala's employer sign-up (developmentwala.org/auth/signup/employer); "Advertise your jobs with Development Wala" opens the contact form with *Advertising & sponsorship* selected.

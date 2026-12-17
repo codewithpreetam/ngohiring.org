@@ -60,6 +60,12 @@ final class Pipeline
         }
         $started = microtime(true);
         $budget = max(30, (int) setting('scraper_time_budget', 240));
+        // The scheduled command-line run has no web time limit: give it long enough to read every source and look up logos.
+        if (PHP_SAPI === 'cli' && $trigger === 'cron') {
+            $budget = max($budget, (int) setting('scraper_cron_time_budget', 1200));
+            $this->logoBudget = max($this->logoBudget, 60);
+        }
+        $logoSeconds = PHP_SAPI === 'cli' ? 400 : 150;
         $this->stats = ['sources_processed' => 0, 'items_found' => 0, 'items_valid' => 0, 'items_invalid' => 0, 'items_published' => 0,
             'items_updated' => 0, 'items_duplicate' => 0, 'items_skipped' => 0, 'errors' => 0, 'expired' => 0];
         $this->runId = DB::insert('scraper_runs', ['trigger_type' => $trigger, 'source_id' => $sourceId, 'status' => 'running', 'started_at' => now_utc(), 'triggered_by' => $adminId]);
@@ -83,7 +89,7 @@ final class Pipeline
             if (!$sourceId && microtime(true) - $started < $budget * 0.8) {
                 try {
                     $left = (int) ($budget * 0.9 - (microtime(true) - $started));
-                    $logos = $this->logoBudget > 0 && $left > 20 ? LogoFinder::backfill($this->logoBudget, $this->httpOverride, false, min(150, $left - 10)) : ['checked' => 0, 'found' => 0];
+                    $logos = $this->logoBudget > 0 && $left > 20 ? LogoFinder::backfill($this->logoBudget, $this->httpOverride, false, min($logoSeconds, $left - 10)) : ['checked' => 0, 'found' => 0];
                     if ($logos['found']) {
                         $this->log('info', 'Found logos for ' . $logos['found'] . ' of ' . $logos['checked'] . ' organisations without one.');
                     }

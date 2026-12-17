@@ -73,6 +73,7 @@ $router->get($A . '/logs', 'Admin\ScraperController@logs');
 $router->get($A . '/raw', 'Admin\ScraperController@raw');
 $router->get($A . "/raw/{$id}", 'Admin\ScraperController@rawShow');
 $router->get($A . '/duplicates', 'Admin\ScraperController@duplicates');
+$router->post($A . '/duplicates/merge-all', 'Admin\ScraperController@duplicatesMergeAll');
 $router->post($A . "/duplicates/{$id}", 'Admin\ScraperController@duplicateDecide');
 
 // Inbox, newsletter, alerts
