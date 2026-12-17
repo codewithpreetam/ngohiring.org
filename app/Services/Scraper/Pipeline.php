@@ -66,6 +66,15 @@ final class Pipeline
             $this->logoBudget = max($this->logoBudget, 60);
         }
         $logoSeconds = PHP_SAPI === 'cli' ? 400 : 150;
+        // A run started from the admin panel happens inside a browser request. Hostinger's CDN gives up on a request after
+        // about 100 seconds and the PHP process can then be stopped, so keep it short and finish even if the browser leaves.
+        // The scheduled cron run (command line, 20 minutes) does the bulk of the work.
+        if (PHP_SAPI !== 'cli') {
+            ignore_user_abort(true);
+            if ($trigger === 'manual') {
+                $budget = min($budget, max(30, (int) setting('scraper_web_time_budget', 85)));
+            }
+        }
         $this->stats = ['sources_processed' => 0, 'items_found' => 0, 'items_valid' => 0, 'items_invalid' => 0, 'items_published' => 0,
             'items_updated' => 0, 'items_duplicate' => 0, 'items_skipped' => 0, 'errors' => 0, 'expired' => 0];
         $this->runId = DB::insert('scraper_runs', ['trigger_type' => $trigger, 'source_id' => $sourceId, 'status' => 'running', 'started_at' => now_utc(), 'triggered_by' => $adminId]);
@@ -145,6 +154,9 @@ final class Pipeline
         $source = self::decode($source);
         $sid = (int) $source['id'];
         $this->out("→ Source #{$sid} {$source['name']} ({$source['method']})");
+        // Move this source to the back of the queue now: if the process is stopped part-way, the next run starts with
+        // the other sources instead of getting stuck on this one every time.
+        DB::update('sources', ['last_run_at' => now_utc()], 'id = :id', ['id' => $sid]);
         $runStart = now_utc();
         $count = 0;
         $seenJobIds = [];
