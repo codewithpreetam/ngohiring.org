@@ -62,7 +62,7 @@ final class PostController extends Controller
             'dateModified' => gmdate('c', (int) strtotime($post['updated_at'] . ' UTC')),
             'author' => $post['author_name'] ? ['@type' => 'Person', 'name' => $post['author_name']] : ['@type' => 'Organization', 'name' => setting('site_name', 'NGO Hiring'), 'url' => base_url() . '/'],
             'articleSection' => $post['category_name'] ?: null,
-            'inLanguage' => 'en-IN',
+            'inLanguage' => 'en',
             'publisher' => ['@type' => 'Organization', 'name' => setting('site_name', 'NGO Hiring'), 'logo' => ['@type' => 'ImageObject', 'url' => url('assets/img/logo-400.png')]],
             'mainEntityOfPage' => url($path . '/' . $post['slug']),
         ])];

@@ -4,13 +4,15 @@
     <?php partial('partials/crumbs', ['crumbs' => $crumbs]); ?>
     <h1><?= e(App\Services\Seo::h1($copy['h1'])) ?></h1>
     <p><?= e($copy['desc']) ?></p>
-    <form class="searchbar-inline<?= $type === 'tender' ? ' searchbar-inline--wide' : '' ?>" method="get" action="<?= e(url($meta['path'])) ?>" role="search">
+    <form class="searchbar-inline<?= $type !== 'scheme' ? ' searchbar-inline--wide' : '' ?>" method="get" action="<?= e(url($meta['path'])) ?>" role="search">
       <div class="search-field"><?= icon('search') ?><label class="sr-only" for="oq">Search</label><input id="oq" type="search" name="q" value="<?= e($q) ?>" placeholder="Search <?= e(str_replace('rfps', 'RFPs', strtolower($meta['label']))) ?> by name or provider"></div>
       <div class="search-field"><?= icon('calendar') ?><label class="sr-only" for="os">Status</label>
         <select id="os" name="status" class="select" style="border:0;box-shadow:none;padding-left:0"><option value="">All open</option><option value="closing" <?= $status === 'closing' ? 'selected' : '' ?>>Closing in 14 days</option></select></div>
       <?php if ($type === 'tender'): ?>
       <div class="search-field"><?= icon('file') ?><label class="sr-only" for="ok">Kind of notice</label>
         <select id="ok" name="kind" class="select" style="border:0;box-shadow:none;padding-left:0"><option value="">All notices</option><?php foreach (App\Services\Tenders::KINDS as $k => $l): ?><option value="<?= e($k) ?>" <?= $kind === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+      <?php endif; ?>
+      <?php if ($type !== 'scheme'): ?>
       <div class="search-field"><?= icon('globe') ?><label class="sr-only" for="or">Region</label>
         <select id="or" name="region" class="select" style="border:0;box-shadow:none;padding-left:0"><option value="">All regions (Asia first)</option><?php foreach (App\Services\JobQuery::REGIONS as $k => [$l]): ?><option value="<?= e($k) ?>" <?= $region === $k ? 'selected' : '' ?>><?= e(ucfirst(preg_replace('/^the /', '', $l))) ?></option><?php endforeach; ?></select></div>
       <?php endif; ?>

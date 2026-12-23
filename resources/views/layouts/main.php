@@ -21,7 +21,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
 <?php $isError = http_response_code() >= 400; if (!$isError): ?><link rel="canonical" href="<?= e($m['canonical']) ?>"><?php endif; ?>
 <?php if ($m['prev']): ?><link rel="prev" href="<?= e($m['prev']) ?>"><?php endif; ?>
 <?php if ($m['next']): ?><link rel="next" href="<?= e($m['next']) ?>"><?php endif; ?>
-<?php if (!$isError && !str_starts_with($m['robots'], 'noindex')): ?><link rel="alternate" hreflang="en-in" href="<?= e($m['canonical']) ?>">
+<?php if (!$isError && !str_starts_with($m['robots'], 'noindex')): ?><link rel="alternate" hreflang="en" href="<?= e($m['canonical']) ?>">
 <link rel="alternate" hreflang="x-default" href="<?= e($m['canonical']) ?>"><?php endif; ?>
 <meta name="theme-color" content="#560515">
 <?php if ($cand): ?><script type="application/json" id="me-data"><?= json_encode(['base' => rtrim(url('/'), '/') . '/', 'csrf' => App\Core\Csrf::token(), 'saved' => App\Services\CandidateService::savedIds((int) $cand['id'])], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?></script><?php endif; ?>
@@ -32,9 +32,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
 <meta property="og:url" content="<?= e($m['canonical']) ?>">
 <meta property="og:image" content="<?= e($m['image']) ?>">
 <?php if ($m['image_alt']): ?><meta property="og:image:alt" content="<?= e($m['image_alt']) ?>"><?php endif; ?>
-<meta property="og:locale" content="en_IN">
-<meta name="geo.region" content="IN">
-<meta name="geo.placename" content="Asia">
+<meta property="og:locale" content="en_GB">
 <?php if ($m['published']): ?><meta property="article:published_time" content="<?= e(gmdate('c', (int) strtotime($m['published'] . ' UTC'))) ?>"><?php endif; ?>
 <?php if ($m['modified']): ?><meta property="article:modified_time" content="<?= e(gmdate('c', (int) strtotime($m['modified'] . ' UTC'))) ?>"><?php endif; ?>
 <meta name="twitter:card" content="summary_large_image">
@@ -91,6 +89,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'tender')): ?><a href="<?= e(url('tenders')) ?>"><span class="nav-drop__ico"><?= icon('file') ?></span><span><strong>Tenders &amp; RFPs</strong><span>EOIs and bids for consultants &amp; firms</span></span></a><?php endif; ?>
+          <?php if (App\Services\Nav::has('opp', 'event')): ?><a href="<?= e(url('events')) ?>"><span class="nav-drop__ico"><?= icon('calendar') ?></span><span><strong>Events &amp; webinars</strong><span>Conferences, trainings &amp; info days</span></span></a><?php endif; ?>
           <a href="<?= e(url('contract-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('briefcase') ?></span><span><strong>Consultancies</strong><span>Short-term assignments</span></span></a>
         </div>
       </details>
@@ -135,7 +134,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>">Internships <?= icon('arrow-right') ?></a><?php endif; ?>
   <a href="<?= e(url('saved-jobs')) ?>">Saved jobs <?= icon('bookmark') ?></a>
   <?php if ($oppAny): ?><h2 class="nav-h">Opportunities</h2><?php endif; ?>
-  <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes'], 'tender' => ['tenders', 'Tenders &amp; RFPs']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
+  <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes'], 'tender' => ['tenders', 'Tenders &amp; RFPs'], 'event' => ['events', 'Events &amp; webinars']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
   <h2 class="nav-h">For job seekers</h2>
   <a href="<?= e(url('career-services')) ?>">Career services &amp; mentorship</a><a href="<?= e(url('pro')) ?>">Pro features</a><a href="<?= e(url('candidates')) ?>">Candidate spotlight</a>
   <h2 class="nav-h">For organisations</h2>
@@ -192,6 +191,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><li><a href="<?= e(url('grants')) ?>">Grants for NGOs</a></li><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><li><a href="<?= e(url('schemes')) ?>">Government schemes</a></li><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'tender')): ?><li><a href="<?= e(url('tenders')) ?>">Tenders &amp; RFPs</a></li><?php endif; ?>
+          <?php if (App\Services\Nav::has('opp', 'event')): ?><li><a href="<?= e(url('events')) ?>">Events &amp; webinars</a></li><?php endif; ?>
           <li><a href="<?= e(url('contract-ngo-jobs')) ?>">Consultancies</a></li>
           <li><a href="<?= e(url('organisations')) ?>">Organisations</a></li>
           <li><a href="<?= e(url('news')) ?>">Sector news</a></li>

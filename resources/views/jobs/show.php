@@ -53,6 +53,7 @@ $host = $job['apply_url'] ? (parse_url($job['apply_url'], PHP_URL_HOST) ?: '') :
             <?php if ($applyHref): ?><a class="btn btn--primary btn--lg" href="<?= e($applyHref) ?>" target="_blank" rel="nofollow noopener" data-apply>Apply on <?= e($host ?: 'employer site') ?> <?= icon('external') ?></a><?php endif; ?>
             <?php if ($applyMail): ?><a class="btn btn--ghost btn--lg" href="<?= e(url('go/' . (int) $job['id'], ['m' => 1])) ?>" rel="nofollow"><?= icon('mail') ?> Apply by email</a><?php endif; ?>
             <button class="btn btn--ghost btn--lg save-btn-lg" type="button" data-save data-job='<?= e(json_encode(['id' => (int) $job['id'], 't' => $job['title'], 'o' => $job['org_name'], 'u' => job_url($job), 'l' => $loc], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>'><?= icon('bookmark') ?> <span data-save-label>Save</span></button>
+            <?php partial('partials/share-btn', ['url' => job_url($job), 'title' => $job['title'] . ($job['org_name'] ? ' – ' . $job['org_name'] : '')]); ?>
           </div>
           <p class="leaving-note"><?= icon('shield') ?> You will apply on the organisation's own website. Genuine employers never charge application fees.</p>
           <?php endif; ?>

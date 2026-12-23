@@ -70,7 +70,7 @@ $building = [
       <div>
         <div class="prose">
           <h2>What we are building</h2>
-          <p>NGOHiring.org is being developed as a dedicated opportunity and recruitment platform for India's social impact ecosystem. Our aim is to make it easier for people to discover meaningful opportunities and for organisations to connect with relevant talent.</p>
+          <p>NGOHiring.org is being developed as a dedicated opportunity and recruitment platform for the social impact ecosystem, across Asia and worldwide. Our aim is to make it easier for people to discover meaningful opportunities and for organisations to connect with relevant talent.</p>
           <p>The platform brings together:</p>
         </div>
         <div class="fdr-grid" data-reveal-stagger>
@@ -88,7 +88,7 @@ $building = [
     <div class="panel-maroon fdr-vision" data-reveal>
       <span class="kicker">My vision</span>
       <h2>More than a job listing website</h2>
-      <p>I see NGOHiring.org as more than a job listing website. I want to build a reliable and accessible platform that contributes to the professionalisation and growth of India's social sector.</p>
+      <p>I see NGOHiring.org as more than a job listing website. I want to build a reliable and accessible platform that contributes to the professionalisation and growth of the social sector, in India, across Asia and beyond.</p>
       <p>A stronger development ecosystem needs capable organisations, skilled professionals and better access to opportunities. By bringing these elements closer together, we hope to make the sector more connected, discoverable and inclusive.</p>
       <p class="fdr-vision__last">Because meaningful social change also depends on the people and teams working behind it.</p>
       <div class="fdr-sign">
@@ -96,7 +96,7 @@ $building = [
         <div>
           <strong><?= founder_link() ?></strong>
           <span>Founder, NGOHiring.org · Founder, Development Wala · Co-Founder, Gramin Bharti Sewa Sanstha</span>
-          <em>Building stronger connections between people, organisations and opportunities in India's social impact ecosystem.</em>
+          <em>Building stronger connections between people, organisations and opportunities in the global social impact ecosystem.</em>
         </div>
       </div>
       <div class="fdr-vision__ctas">

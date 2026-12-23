@@ -104,6 +104,23 @@ final class Seo
         return str_limit($text, $max - 1);
     }
 
+    /** A long title cut to $max characters keeping its start and its end, which often tell similar items apart. */
+    public static function shortTitle(string $title, int $max = 65): string
+    {
+        $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '');
+        if (mb_strlen($title) <= $max) {
+            return $title;
+        }
+        $tailLen = (int) floor($max * 0.35);
+        $tail = mb_substr($title, -$tailLen);
+        $sp = mb_strpos($tail, ' ');
+        $tail = $sp !== false ? mb_substr($tail, $sp + 1) : $tail;
+        $head = mb_substr($title, 0, $max - mb_strlen($tail) - 2);
+        $hs = mb_strrpos($head, ' ');
+        $head = rtrim($hs !== false && $hs > 10 ? mb_substr($head, 0, $hs) : $head, ' ,;:–-');
+        return $head . ' … ' . $tail;
+    }
+
     /**
      * Index rule for job landing pages (city, category, type, experience, remote…).
      * Single-filter pages need `landing_min_jobs` live jobs (default 3); combinations (category in a
@@ -137,7 +154,8 @@ final class Seo
             $full = $title;
         } else {
             // The brand is added only when it fits; Google shows the site name beside results anyway.
-            $full = mb_strlen($title . ' | ' . $brand) <= 65 ? $title . ' | ' . $brand : $title;
+            // Long generated titles (imported grants, tenders) are cut at a word so search results show them whole.
+            $full = mb_strlen($title . ' | ' . $brand) <= 65 ? $title . ' | ' . $brand : (mb_strlen($title) > 68 && !$o ? self::shortTitle($title, 65) : $title);
         }
         $custom = ($o['description'] ?? '') !== '';
         $desc = $custom ? (string) $o['description'] : (string) ($m['description'] ?? setting('site_description', ''));
@@ -233,7 +251,7 @@ final class Seo
             '@graph' => [
                 [
                     '@type' => 'WebSite', '@id' => base_url() . '/#website', 'url' => base_url() . '/', 'name' => self::siteName(),
-                    'description' => setting('site_description', ''), 'inLanguage' => 'en-IN',
+                    'description' => setting('site_description', ''), 'inLanguage' => 'en',
                     'publisher' => ['@id' => base_url() . '/#organization'],
                     'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => url('jobs') . '?q={search_term_string}'], 'query-input' => 'required name=search_term_string'],
                 ],
@@ -243,23 +261,20 @@ final class Seo
                     'sameAs' => array_values(array_filter([setting('social_linkedin'), setting('social_twitter'), setting('social_instagram'), setting('social_facebook'), setting('social_youtube')])),
                     'areaServed' => self::areaServed(),
                     'knowsAbout' => ['NGO jobs', 'Development sector jobs', 'CSR jobs', 'Social sector careers', 'Fellowships', 'Internships', 'Humanitarian jobs'],
-                    'contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => public_email(), 'areaServed' => 'IN', 'availableLanguage' => ['English', 'Hindi']],
+                    'contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => public_email(), 'availableLanguage' => ['English', 'Hindi']],
                     'founder' => setting('founder_name') ? array_filter(['@type' => 'Person', '@id' => url('founder') . '#person', 'name' => setting('founder_name'), 'url' => url('founder'), 'sameAs' => array_values(array_filter([founder_profile_url(), setting('founder_linkedin_url'), setting('founder_topmate_url')]))]) : null,
                 ],
             ],
         ];
     }
 
-    /** India first (with its states), then the major countries where development-sector roles are posted. */
+    /** Worldwide, Asia first: the countries where most development-sector roles we list are based. */
     public static function areaServed(): array
     {
-        $out = [['@type' => 'Country', 'name' => 'India']];
-        foreach (\App\Data\Geo::INDIAN_STATES as $s) {
-            $out[] = ['@type' => 'State', 'name' => $s, 'containedInPlace' => ['@type' => 'Country', 'name' => 'India']];
-        }
-        foreach (['Bangladesh', 'Nepal', 'Sri Lanka', 'Pakistan', 'Bhutan', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Switzerland', 'Netherlands', 'Belgium',
+        $out = [];
+        foreach (['India', 'Bangladesh', 'Nepal', 'Sri Lanka', 'Pakistan', 'Bhutan', 'Afghanistan', 'Myanmar', 'Thailand', 'Cambodia', 'Philippines', 'Indonesia', 'Vietnam', 'Timor-Leste', 'Singapore', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Switzerland', 'Netherlands', 'Belgium',
             'Kenya', 'Uganda', 'Ethiopia', 'Nigeria', 'South Africa', 'Tanzania', 'Rwanda', 'Ghana', 'Democratic Republic of the Congo', 'Mozambique', 'Malawi',
-            'United Arab Emirates', 'Jordan', 'Lebanon', 'Philippines', 'Indonesia', 'Thailand', 'Singapore', 'Cambodia', 'Myanmar', 'Brazil', 'Mexico', 'Colombia'] as $c) {
+            'United Arab Emirates', 'Jordan', 'Lebanon', 'Philippines', 'Indonesia', 'Thailand', 'Singapore', 'Brazil', 'Mexico', 'Colombia'] as $c) {
             $out[] = ['@type' => 'Country', 'name' => $c];
         }
         return $out;

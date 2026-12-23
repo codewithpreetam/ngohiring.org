@@ -284,6 +284,20 @@
     if (f && !w.confirm(f.getAttribute('data-confirm'))) e.preventDefault();
   }, true);
 
+  /* Share button: the device's share sheet where there is one, else the menu of networks */
+  function closeShares(except) { $$('[data-share-drop][open]').forEach(function (dd) { if (dd !== except) dd.open = false; }); }
+  d.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-share-url]');
+    if (s && navigator.share && w.matchMedia('(pointer: coarse)').matches) {
+      e.preventDefault();
+      navigator.share({ url: s.getAttribute('data-share-url'), title: s.getAttribute('data-share-title') || d.title }).catch(function () {});
+      return;
+    }
+    closeShares(e.target.closest('[data-share-drop]'));
+    if (e.target.closest('.share-drop__panel a, .share-drop__panel button')) { var p = e.target.closest('[data-share-drop]'); setTimeout(function () { p.open = false; }, 50); }
+  });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeShares(null); });
+
   /* Copy link */
   d.addEventListener('click', function (e) {
     var b = e.target.closest('[data-copy]'); if (!b) return;

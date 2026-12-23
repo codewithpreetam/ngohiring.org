@@ -68,6 +68,8 @@ $router->post($A . "/sources/{$id}/delete", 'Admin\ScraperController@sourceDelet
 $router->post($A . "/source-requests/{$id}/approve", 'Admin\ScraperController@requestApprove');
 $router->post($A . "/source-requests/{$id}/reject", 'Admin\ScraperController@requestReject');
 $router->post($A . '/scraper/run', 'Admin\ScraperController@sourceRun');
+$router->post($A . "/opportunity-sources/{$id}/run", 'Admin\ScraperController@oppSourceRun');
+$router->post($A . "/opportunity-sources/{$id}/toggle", 'Admin\ScraperController@oppSourceToggle');
 $router->post($A . '/scraper/expiry', 'Admin\ScraperController@expiry');
 $router->get($A . '/runs', 'Admin\ScraperController@runs');
 $router->get($A . "/runs/{$id}", 'Admin\ScraperController@run');

@@ -414,5 +414,34 @@ ok(App\Services\Tenders::map(['id' => 'OP002', 'notice_type' => 'Contract Award'
 ok(App\Services\Tenders::map(['id' => 'OP003', 'notice_type' => 'Invitation for Bids', 'submission_deadline_date' => '2020-01-01T00:00:00Z', 'bid_description' => 'Old works']) === null, 'closed notices are skipped');
 ok(App\Services\Tenders::countryName('Congo, Democratic Republic of') === 'Democratic Republic of the Congo' && App\Services\Tenders::regionSlug('East Asia And Pacific', null) === 'asia-pacific', 'World Bank country and region names are understood');
 
+section('Automatic opportunity sources (fellowships, grants, tenders, events)');
+use App\Services\Opportunities\{Text, Importer, EuFundingAdapter, GrantsGovAdapter, DevelopmentWalaAdapter, ReliefWebTrainingAdapter};
+ok(Text::fundingType('Gandhi Fellowship 2027–29') === 'fellowship' && Text::fundingType('Chevening Scholarships') === 'scholarship' && Text::fundingType('Small Grants Program') === 'grant', 'fellowship, scholarship and grant told apart by title');
+ok(Text::isSocial('Support to Civil Society, Human Rights and Democracy in Uzbekistan') && Text::isSocial('Une société civile engagée') && !Text::isSocial('Strengthening Bank Al Maghrib payment systems resilience') && !Text::isSocial('Support to the regulation of the financial services'), 'only social-sector EU calls are kept');
+$soon = gmdate('Y-m-d', time() + 20 * 86400);
+$m = static fn (array $kv) => ['metadata' => array_map(static fn ($v) => [$v], $kv)];
+$eu = EuFundingAdapter::mapEuropeAid($m(['identifier' => 'EuropeAid/187607/DD/ACT/UZ', 'title' => 'Support to Civil Society in Uzbekistan', 'deadlineDate' => $soon . 'T13:00:00.000+0000', 'budget' => '2123000', 'REFERENCE' => '187607PROSPECTSEN']));
+ok($eu !== null && $eu['type'] === 'grant' && $eu['country_code'] === 'UZ' && $eu['currency'] === 'EUR' && (int) $eu['funding_amount'] === 2123000, 'EuropeAid call mapped to a grant in its country');
+$eut = EuFundingAdapter::mapEuropeAid($m(['identifier' => 'EuropeAid/1/IH/SER/NP', 'title' => 'Technical assistance for education reform', 'deadlineDate' => $soon . 'T00:00:00Z']));
+ok($eut !== null && $eut['type'] === 'tender' && $eut['country_code'] === 'NP', 'EuropeAid service contracts become tenders');
+ok(EuFundingAdapter::mapTopic($m(['identifier' => 'HORIZON-CL4-2027-SPACE-07-83', 'title' => 'Space components', 'type' => '1'])) === null, 'research and space calls are left out');
+$cb = EuFundingAdapter::mapTopic($m(['identifier' => 'ERASMUS-EDU-2027-CBHE-REGION-5a', 'title' => 'Capacity Building in Higher Education: Asia', 'type' => '1', 'deadlineDate' => $soon . 'T00:00:00Z']));
+ok($cb !== null && $cb['region'] === 'asia', 'Erasmus capacity building for Asia is tagged Asia');
+ok(EuFundingAdapter::mapEvent($m(['title' => 'Horizon Europe info day - Space', 'language' => 'en', 'esST_programmes' => 'Horizon Europe (HORIZON)', 'startDate' => $soon . 'T09:00:00Z'])) === null, 'research info days are left out');
+$ev = EuFundingAdapter::mapEvent($m(['title' => 'Online Info session: Erasmus+ call', 'language' => 'en', 'esST_programmes' => 'Erasmus+ Programme (ERASMUS)', 'startDate' => $soon . 'T09:00:00Z', 'esDA_endDate' => $soon . 'T12:00:00Z', 'REFERENCE' => '40100', 'url' => 'https://ec.europa.eu/x']));
+ok($ev !== null && $ev['type'] === 'event' && $ev['event_mode'] === 'online' && $ev['event_start'] !== null, 'EU programme info session becomes an online event');
+$gg = GrantsGovAdapter::mapHit(['id' => '1', 'number' => 'N1', 'title' => 'Small Grants Program in Nepal', 'agencyCode' => 'DOS-NPL', 'agency' => 'U.S. Mission to Nepal', 'openDate' => gmdate('m/d/Y'), 'closeDate' => gmdate('m/d/Y', time() + 30 * 86400), 'oppStatus' => 'posted']);
+ok($gg !== null && $gg['country_code'] === 'NP' && $gg['deadline'] !== null, 'embassy grant mapped with country and deadline');
+ok(GrantsGovAdapter::mapHit(['id' => '2', 'title' => 'Annual Program Statement', 'agency' => 'U.S. Mission to Italy', 'openDate' => '05/24/2021', 'closeDate' => '', 'oppStatus' => 'forecasted']) === null, 'years-old programmes with no closing date are skipped');
+$html = '<html><script type="application/ld+json">[{"@type":"WebSite","name":"Development Wala"}]</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Event","name":"Rural Learning Camp","description":"Camp","startDate":"' . $soon . 'T09:00:00Z","endDate":"' . $soon . 'T17:00:00Z","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","address":{"addressLocality":"Khunti","addressRegion":"Jharkhand"}},"organizer":{"@type":"Organization","name":"GBSS"}}</script><div class="prose-content x"><p>Long <div>nested</div> text about the camp.</p></div></html>';
+$dw = DevelopmentWalaAdapter::parse($html, 'https://developmentwala.org/events/rural-camp', 'event');
+ok($dw !== null && $dw['type'] === 'event' && $dw['provider'] === 'GBSS' && $dw['event_mode'] === 'in-person' && str_contains($dw['description'], 'nested') && $dw['country_code'] === 'IN', 'Development Wala event page read from its schema.org data and main text');
+$gp = DevelopmentWalaAdapter::parse('<h1>Pragati AI for Impact</h1><span>Apply by 28 Dec 2027</span>', 'https://developmentwala.org/grants/pragati', 'grant');
+ok($gp !== null && $gp['deadline'] === '2027-12-28 23:59:00', 'deadline read from "Apply by" text');
+$rw = ReliefWebTrainingAdapter::map(['title' => 'Humanitarian Negotiation Course', 'url_alias' => 'https://reliefweb.int/training/1', 'date' => ['start' => $soon . 'T00:00:00+00:00', 'end' => $soon . 'T00:00:00+00:00'], 'format' => [['name' => 'Online']], 'type' => [['name' => 'Training']], 'source' => [['name' => 'IFRC']]], '1');
+ok($rw !== null && $rw['type'] === 'event' && $rw['location'] === 'Online' && $rw['event_mode'] === 'online', 'ReliefWeb training mapped to an online event');
+ok(Importer::normalise(['type' => 'grant', 'external_id' => 'x', 'title' => 'Old', 'deadline' => '2020-01-01 00:00:00']) === null, 'closed items are not imported');
+ok(event_dates('2027-02-02 09:00:00', '2027-02-06 17:00:00') === '2–6 Feb 2027' && event_dates('2027-01-30 00:00:00', '2027-02-02 00:00:00') === '30 Jan – 2 Feb 2027', 'event dates shown as a range');
+
 echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
 exit($fail ? 1 : 0);

@@ -133,13 +133,17 @@ final class Installer
         $changed += self::addColumn('pages', 'blocks', 'MEDIUMTEXT NULL AFTER body');
         // Tenders, RFPs and expressions of interest (World Bank procurement notices).
         $otype = (string) DB::val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND COLUMN_NAME = 'type'");
-        if ($otype !== '' && !str_contains($otype, "'tender'")) {
-            DB::pdo()->exec("ALTER TABLE opportunities MODIFY type ENUM('scheme','fellowship','scholarship','grant','tender') NOT NULL");
+        if ($otype !== '' && !str_contains($otype, "'event'")) {
+            DB::pdo()->exec("ALTER TABLE opportunities MODIFY type ENUM('scheme','fellowship','scholarship','grant','tender','event') NOT NULL");
             $changed++;
         }
         foreach (['notice_type' => 'VARCHAR(60) NULL', 'reference_no' => 'VARCHAR(150) NULL', 'procurement_method' => 'VARCHAR(150) NULL',
             'country_code' => 'CHAR(2) NULL', 'region' => 'VARCHAR(60) NULL', 'external_id' => 'VARCHAR(80) NULL'] as $col => $ddl) {
             $changed += self::addColumn('opportunities', $col, $ddl . ' AFTER seo_description');
+        }
+        // Automatic opportunity sources (fellowships, grants, tenders, events).
+        foreach (['source_id' => 'INT UNSIGNED NULL', 'last_seen_at' => 'DATETIME NULL', 'event_start' => 'DATETIME NULL', 'event_end' => 'DATETIME NULL', 'event_mode' => 'VARCHAR(20) NULL'] as $col => $ddl) {
+            $changed += self::addColumn('opportunities', $col, $ddl . ' AFTER external_id');
         }
         if (!DB::val("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND INDEX_NAME = 'idx_opp_ext'")) {
             DB::pdo()->exec('ALTER TABLE opportunities ADD KEY idx_opp_ext (external_id)');
@@ -194,12 +198,39 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
         }
         // SEO tables and submitted careers pages (taken from schema.sql, so both stay in step).
         foreach (preg_split('/;\s*\n/', (string) file_get_contents(BASE_PATH . '/database/schema.sql')) ?: [] as $stmt) {
-            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue|source_requests)\b/', $stmt, $tm)
+            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue|source_requests|opportunity_sources)\b/', $stmt, $tm)
                 && !DB::val('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$tm[1]])) {
                 DB::pdo()->exec(trim(preg_replace('/^--.*$/m', '', $stmt) ?? $stmt));
                 $changed++;
             }
         }
+        $now = now_utc();
+        foreach (require BASE_PATH . '/database/opportunity_sources.php' as $os) {
+            if (!DB::val('SELECT 1 FROM opportunity_sources WHERE name = ?', [$os['name']])) {
+                DB::insert('opportunity_sources', $os + ['created_at' => $now, 'updated_at' => $now]);
+                $changed++;
+            }
+        }
+        foreach (DB::all("SELECT id, config FROM sources WHERE method = 'sitemap' AND config LIKE '%developmentwala%' AND config LIKE '%fellowships%'") as $src) {
+            $cfg = json_decode((string) $src['config'], true) ?: [];
+            if (isset($cfg['url_pattern'])) {
+                $cfg['url_pattern'] = str_replace('|fellowships', '', (string) $cfg['url_pattern']);
+                DB::update('sources', ['config' => json_encode($cfg, JSON_UNESCAPED_SLASHES), 'updated_at' => $now], 'id = :id', ['id' => $src['id']]);
+                DB::run("UPDATE jobs SET status = 'expired', updated_at = ? WHERE status = 'published' AND source_url LIKE 'https://developmentwala.org/fellowships/%'", [$now]);
+                $changed++;
+            }
+        }
+        // Global site: replace the old India-only default copy (left alone if an admin changed it).
+        $changed += DB::run("UPDATE settings SET v = ? WHERE k = 'site_description' AND v = ?", ['The global job board for NGO, development and humanitarian careers: jobs, internships, fellowships, grants, tenders and events across Asia and worldwide. Updated twice daily.', "India's job board for NGO jobs, social sector careers, development sector vacancies, CSR jobs, fellowships, grants and scholarships. Updated twice daily."])->rowCount();
+        $changed += DB::run("UPDATE pages SET seo_title = 'About NGO Hiring – Global Development Sector Job Board', seo_description = ?, body = REPLACE(body, ?, ?) WHERE slug = 'about' AND seo_title = ?",
+            ['NGO Hiring connects people who want to build a career with purpose to NGO jobs, CSR roles, fellowships, grants, tenders and development sector opportunities across Asia and worldwide.',
+             "platform built for India's social and development sector.", 'platform built for the social, development and humanitarian sector across Asia and the world.', "About NGO Hiring – India's Development Sector Job Board"])->rowCount();
+        $changed += DB::run("UPDATE pages SET body = REPLACE(body, ?, ?) WHERE slug = 'terms' AND body LIKE ?",
+            ['Prices are in Indian Rupees and include applicable taxes unless stated.', 'Prices are shown in Indian rupees for visitors in India and in US dollars elsewhere, and include applicable taxes unless stated.', '%Prices are in Indian Rupees%'])->rowCount();
+        foreach ([['Terms of Use | NGO Hiring', 'Terms of Use for Job Seekers, Employers & Advertisers | NGO Hiring'], ['Disclaimer | NGO Hiring', 'Disclaimer: Job Listings, External Links & Ads | NGO Hiring'], ['Cookie Policy | NGO Hiring', 'Cookie Policy: Cookies We Use & Your Choices | NGO Hiring']] as [$old, $new]) {
+            $changed += DB::run('UPDATE pages SET seo_title = ? WHERE seo_title = ?', [$new, $old])->rowCount();
+        }
+        $changed += DB::run('UPDATE pages SET seo_description = ? WHERE seo_description = ?', ['Which cookies NGO Hiring uses, why we use them, and how you can accept, refuse or delete them in your browser at any time.', 'Which cookies NGO Hiring uses and how to control them.'])->rowCount();
         // IndexNow remembers the last-modified date it announced for each URL.
         foreach (['lastmod' => 'DATETIME NULL AFTER url', 'in_sitemap' => 'TINYINT(1) NOT NULL DEFAULT 1 AFTER lastmod'] as $col => $def) {
             if (DB::val("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'indexnow_queue'")

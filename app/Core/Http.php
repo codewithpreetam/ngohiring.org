@@ -31,7 +31,7 @@ class Http
         foreach ($headers as $h) {
             $own[strtolower(trim(strstr((string) $h, ':', true) ?: ''))] = true;
         }
-        $defaults = ['accept' => 'Accept: text/html,application/json,application/xml;q=0.9,*/*;q=0.8', 'accept-language' => 'Accept-Language: en-IN,en;q=0.9'];
+        $defaults = ['accept' => 'Accept: text/html,application/json,application/xml;q=0.9,*/*;q=0.8', 'accept-language' => 'Accept-Language: en-GB,en;q=0.9'];
         return array_merge(array_values(array_diff_key($defaults, $own)), $headers);
     }
 

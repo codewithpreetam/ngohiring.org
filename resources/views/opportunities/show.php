@@ -16,7 +16,9 @@ $sections = ['description' => 'Overview', 'eligibility' => 'Eligibility', 'benef
         <?php if ($o['provider']): ?><p class="muted" style="margin:0">by <strong><?= e($o['provider']) ?></strong></p><?php endif; ?>
         <?php if (!$open): ?><div class="notice notice--warn"><?= icon('alert') ?><div><strong>Applications for this <?= e(strtolower($meta['single'])) ?> are closed.</strong> Browse <a href="<?= e(url($meta['path'])) ?>">open <?= e(str_replace('rfps', 'RFPs', strtolower($meta['label']))) ?></a>.</div></div><?php endif; ?>
         <div class="facts">
-          <div class="fact"><?= icon('calendar') ?><div><small>Deadline</small><b><?= $o['deadline'] ? e(format_date($o['deadline'], 'j M Y')) : 'Rolling / not stated' ?></b><?php if ($dl !== null && $dl >= 0 && $dl <= 14): ?><div class="small" style="color:var(--red);font-weight:700"><?= $dl ?> day<?= $dl === 1 ? '' : 's' ?> left</div><?php endif; ?></div></div>
+          <div class="fact"><?= icon('calendar') ?><div><small><?= $o['type'] === 'event' ? 'Register by' : 'Deadline' ?></small><b><?= $o['deadline'] ? e(format_date($o['deadline'], 'j M Y')) : 'Rolling / not stated' ?></b><?php if ($dl !== null && $dl >= 0 && $dl <= 14): ?><div class="small" style="color:var(--red);font-weight:700"><?= $dl ?> day<?= $dl === 1 ? '' : 's' ?> left</div><?php endif; ?></div></div>
+          <?php if ($o['type'] === 'event' && !empty($o['event_start'])): ?><div class="fact"><?= icon('calendar') ?><div><small>Dates</small><b><?= e(event_dates($o['event_start'], $o['event_end'])) ?></b></div></div><?php endif; ?>
+          <?php if (!empty($o['event_mode'])): ?><div class="fact"><?= icon('video') ?><div><small>Format</small><b><?= e(ucfirst($o['event_mode'])) ?></b></div></div><?php endif; ?>
           <?php if ($fund): ?><div class="fact"><?= icon(money_icon($o['currency'] ?? 'INR')) ?><div><small>Funding / award</small><b><?= e($fund) ?></b></div></div><?php endif; ?>
           <?php if ($o['location']): ?><div class="fact"><?= icon('pin') ?><div><small>Location</small><b><?= e($o['location']) ?></b></div></div><?php endif; ?>
           <?php if (!empty($o['notice_type'])): ?><div class="fact"><?= icon('file') ?><div><small>Notice</small><b><?= e($o['notice_type']) ?></b></div></div><?php endif; ?>
@@ -25,8 +27,11 @@ $sections = ['description' => 'Overview', 'eligibility' => 'Eligibility', 'benef
           <?php if ($o['opening_date']): ?><div class="fact"><?= icon('clock') ?><div><small>Opens</small><b><?= e(format_date($o['opening_date'], 'j M Y')) ?></b></div></div><?php endif; ?>
         </div>
         <?php if ($open && $applyHref): ?>
-          <div class="apply-row"><a class="btn btn--primary btn--lg" href="<?= e($applyHref) ?>" target="_blank" rel="nofollow noopener"><?= $o['type'] === 'tender' ? 'Official notice &amp; documents' : 'Apply / official website' ?> <?= icon('external') ?></a></div>
+          <div class="apply-row"><a class="btn btn--primary btn--lg" href="<?= e($applyHref) ?>" target="_blank" rel="nofollow noopener"><?= $o['type'] === 'tender' ? 'Official notice &amp; documents' : ($o['type'] === 'event' ? 'Register / event website' : 'Apply / official website') ?> <?= icon('external') ?></a>
+            <?php partial('partials/share-btn', ['url' => url($meta['path'] . '/' . $o['slug']), 'title' => $o['title']]); ?></div>
           <p class="leaving-note"><?= icon('shield') ?> Always verify details on the official website. Never pay anyone to apply.</p>
+        <?php else: ?>
+          <div class="apply-row"><?php partial('partials/share-btn', ['url' => url($meta['path'] . '/' . $o['slug']), 'title' => $o['title']]); ?></div>
         <?php endif; ?>
       </header>
       <?= Ads::slot('job_detail_top') ?>
@@ -59,6 +64,12 @@ $sections = ['description' => 'Overview', 'eligibility' => 'Eligibility', 'benef
         <a class="btn btn--accent btn--block" href="https://developmentwala.org/dashboard/employer/post" target="_blank" rel="noopener">Post an RFP free</a>
       </div>
       <div class="side-card"><h3 style="font-size:1rem"><?= icon('briefcase') ?> Working as a consultant?</h3><p class="small muted">See individual consultancy assignments from NGOs and UN agencies.</p><a class="btn btn--ghost btn--sm btn--block" href="<?= e(url('contract-ngo-jobs')) ?>">Consultancy jobs</a></div>
+      <?php elseif ($o['type'] === 'event'): ?>
+      <div class="side-card side-card--cta">
+        <h3><?= icon('calendar') ?> Hosting a social sector event?</h3>
+        <p class="small" style="color:#f1ddd5">List your conference, webinar or training free on Development Wala and it appears here too.</p>
+        <a class="btn btn--accent btn--block" href="https://developmentwala.org/dashboard/employer/post" target="_blank" rel="noopener">List an event free</a>
+      </div>
       <?php else: ?>
       <div class="side-card side-card--cta">
         <h3><?= icon('pen') ?> Need help with your application?</h3>

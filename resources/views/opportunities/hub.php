@@ -1,9 +1,9 @@
-<?php $types = opportunity_types(); $icons = ['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'scheme' => 'landmark', 'tender' => 'file'];
-$blurbs = ['tender' => 'Tenders, RFPs and expressions of interest for consultants, firms and NGOs.', 'fellowship' => 'Paid programmes that build leaders — rural, policy, research and global fellowships.', 'scholarship' => 'Funding for UG, PG, PhD and international study.', 'grant' => 'Calls for proposals, CSR funding and donor grants for NGOs.', 'scheme' => 'Government schemes and benefits explained simply.']; ?>
+<?php $types = opportunity_types(); $icons = ['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'scheme' => 'landmark', 'tender' => 'file', 'event' => 'calendar'];
+$blurbs = ['event' => 'Conferences, webinars, trainings and info days for the social sector.', 'tender' => 'Tenders, RFPs and expressions of interest for consultants, firms and NGOs.', 'fellowship' => 'Paid programmes that build leaders — rural, policy, research and global fellowships.', 'scholarship' => 'Funding for UG, PG, PhD and international study.', 'grant' => 'Calls for proposals, CSR funding and donor grants for NGOs.', 'scheme' => 'Government schemes and benefits explained simply.']; ?>
 <section class="page-head">
   <div class="container">
     <?php partial('partials/crumbs', ['crumbs' => $crumbs]); ?>
-    <h1><?= e(App\Services\Seo::h1('Fellowships, Scholarships, Grants, Tenders & RFPs')) ?></h1>
+    <h1><?= e(App\Services\Seo::h1('Fellowships, Grants, Tenders, Events & Scholarships')) ?></h1>
     <p>Opportunities beyond jobs for changemakers, students and NGOs — with eligibility, funding and deadlines at a glance.</p>
   </div>
 </section>

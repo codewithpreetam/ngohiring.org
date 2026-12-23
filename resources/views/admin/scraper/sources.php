@@ -49,3 +49,25 @@
   <?php if (!$sources): ?><tr><td colspan="7" class="muted">No sources yet.</td></tr><?php endif; ?>
   </tbody>
 </table></div>
+
+<h2 id="opportunity-sources" style="font-size:1.15rem;margin:28px 0 4px">Opportunity sources</h2>
+<p class="sub" style="margin:0 0 10px">Fellowships, grants, scholarships, tenders and events, collected automatically with every scraper run when due (social-sector items only). Closed items are removed 30 days after their deadline. Internships come in with the job sources above.</p>
+<div class="tbl-wrap"><table class="tbl">
+  <thead><tr><th>Source</th><th>Brings in</th><th>Open now</th><th>Every</th><th>Last run</th><th></th></tr></thead>
+  <tbody>
+  <?php $types = opportunity_types(); foreach ($oppSources ?? [] as $s): ?>
+    <tr>
+      <td><strong><?= e($s['name']) ?></strong><div class="sub"><?= e(App\Services\Opportunities\Importer::METHOD_LABELS[$s['method']] ?? $s['method']) ?></div></td>
+      <td class="sub"><?= e(implode(', ', array_map(static fn ($t) => $types[$t]['label'] ?? $t, array_filter(explode(',', (string) $s['types']))))) ?></td>
+      <td><?= (int) $s['live'] ?></td>
+      <td class="sub nowrap"><?= (int) $s['every_hours'] ?> h</td>
+      <td class="sub"><?= $s['last_run_at'] ? e(time_ago($s['last_run_at'])) : 'never' ?><?= $s['last_status'] ? '<br>' . a_status($s['last_status']) : '' ?><?php if ($s['last_message']): ?><div class="sub" style="max-width:340px"><?= e(str_limit((string) $s['last_message'], 140)) ?></div><?php endif; ?></td>
+      <td class="nowrap">
+        <form method="post" action="<?= e(admin_url('opportunity-sources/' . $s['id'] . '/toggle')) ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn--sm" type="submit"><?= $s['enabled'] ? 'Disable' : 'Enable' ?></button></form>
+        <?php if ($s['enabled']): ?><form method="post" action="<?= e(admin_url('opportunity-sources/' . $s['id'] . '/run')) ?>" style="display:inline" data-busy="Reading <?= e($s['name']) ?>…"><?= csrf_field() ?><button class="btn btn--sm btn--primary" type="submit">Run now</button></form><?php else: ?><span class="st st--grey">Disabled</span><?php endif; ?>
+      </td>
+    </tr>
+  <?php endforeach; ?>
+  <?php if (empty($oppSources)): ?><tr><td colspan="6" class="muted">Run the installer upgrade (php cli/install.php --no-schema) to add the opportunity sources.</td></tr><?php endif; ?>
+  </tbody>
+</table></div>

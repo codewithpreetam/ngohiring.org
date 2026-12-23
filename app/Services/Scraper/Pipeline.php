@@ -116,11 +116,16 @@ final class Pipeline
                     $this->log('warning', 'Logo lookup stopped: ' . $e->getMessage());
                 }
             }
-            if (!$sourceId && \App\Services\Tenders::due() && $budget - (microtime(true) - $started) > 40) {
+            // Fellowships, grants, tenders and events from the opportunity sources that are due.
+            $left = (int) ($budget - (microtime(true) - $started));
+            if (!$sourceId && $left > 40) {
                 try {
-                    \App\Services\Tenders::import(fn ($l, $m) => $this->log($l, $m), PHP_SAPI === 'cli' ? 300 : 100);
+                    $o = \App\Services\Opportunities\Importer::runDue(fn ($l, $m) => $this->log($l, $m), PHP_SAPI === 'cli' ? 600 : max(20, $left - 30));
+                    if ($o['sources']) {
+                        $this->log('info', sprintf('Opportunities: %d source(s) read, %d found, %d new, %d refreshed.', $o['sources'], $o['found'], $o['added'], $o['updated']));
+                    }
                 } catch (\Throwable $e) {
-                    $this->log('warning', 'Tender import stopped: ' . $e->getMessage());
+                    $this->log('warning', 'Opportunity import stopped: ' . $e->getMessage());
                 }
             }
             if (!$sourceId) {

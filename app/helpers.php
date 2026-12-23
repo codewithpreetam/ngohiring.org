@@ -409,6 +409,23 @@ function plain_text(?string $html): string
     return trim(preg_replace("/[ \t]+/", ' ', preg_replace("/\n{3,}/", "\n\n", $t) ?? '') ?? '');
 }
 
+/** Event dates for display: "2–6 Feb 2027", "27 Jan 2027", "30 Jan – 2 Feb 2027". */
+function event_dates(?string $start, ?string $end = null): string
+{
+    if (!$start) {
+        return '';
+    }
+    $s = (int) strtotime($start . ' UTC');
+    $e = $end ? (int) strtotime($end . ' UTC') : $s;
+    if (gmdate('Y-m-d', $s) === gmdate('Y-m-d', $e) || $e < $s) {
+        return gmdate('j M Y', $s);
+    }
+    if (gmdate('Y-m', $s) === gmdate('Y-m', $e)) {
+        return gmdate('j', $s) . '–' . gmdate('j M Y', $e);
+    }
+    return gmdate(gmdate('Y', $s) === gmdate('Y', $e) ? 'j M' : 'j M Y', $s) . ' – ' . gmdate('j M Y', $e);
+}
+
 function opportunity_types(): array
 {
     return [
@@ -417,6 +434,7 @@ function opportunity_types(): array
         'grant' => ['label' => 'Grants', 'single' => 'Grant', 'path' => 'grants'],
         'scheme' => ['label' => 'Schemes', 'single' => 'Scheme', 'path' => 'schemes'],
         'tender' => ['label' => 'Tenders & RFPs', 'single' => 'Tender', 'path' => 'tenders'],
+        'event' => ['label' => 'Events & Webinars', 'single' => 'Event', 'path' => 'events'],
     ];
 }
 

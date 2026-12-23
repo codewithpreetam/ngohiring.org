@@ -34,7 +34,7 @@ return [
     'settings' => [
         'site_name' => 'NGO Hiring',
         'site_tagline' => 'Development Sector Opportunities',
-        'site_description' => 'India\'s job board for NGO jobs, social sector careers, development sector vacancies, CSR jobs, fellowships, grants and scholarships. Updated twice daily.',
+        'site_description' => 'The global job board for NGO, development and humanitarian careers: jobs, internships, fellowships, grants, tenders and events across Asia and worldwide. Updated twice daily.',
         'default_og_image' => '',
         'contact_email' => 'jobs@ngohiring.org',
         'notification_email' => 'preetam@developmentwala.com',

@@ -342,7 +342,7 @@ CREATE TABLE IF NOT EXISTS job_skills (
 -- "schemes" in the brief: unified table for schemes, fellowships, scholarships and grants.
 CREATE TABLE IF NOT EXISTS opportunities (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  type ENUM('scheme','fellowship','scholarship','grant','tender') NOT NULL,
+  type ENUM('scheme','fellowship','scholarship','grant','tender','event') NOT NULL,
   title VARCHAR(250) NOT NULL,
   slug VARCHAR(220) NOT NULL,
   provider VARCHAR(200) NULL,
@@ -374,6 +374,11 @@ CREATE TABLE IF NOT EXISTS opportunities (
   country_code CHAR(2) NULL,
   region VARCHAR(60) NULL,
   external_id VARCHAR(80) NULL,
+  source_id INT UNSIGNED NULL,
+  last_seen_at DATETIME NULL,
+  event_start DATETIME NULL,
+  event_end DATETIME NULL,
+  event_mode VARCHAR(20) NULL,
   views INT UNSIGNED NOT NULL DEFAULT 0,
   created_by INT UNSIGNED NULL,
   updated_by INT UNSIGNED NULL,
@@ -835,6 +840,26 @@ CREATE TABLE IF NOT EXISTS indexnow_queue (
   KEY idx_indexnow_sent (sent_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Careers pages submitted by organisations; an approved one becomes a scraper source.
+-- Where fellowships, grants, tenders and events are collected from automatically (Admin → Job sources).
+CREATE TABLE IF NOT EXISTS opportunity_sources (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  method VARCHAR(30) NOT NULL,
+  config TEXT NULL,
+  types VARCHAR(120) NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  every_hours SMALLINT UNSIGNED NOT NULL DEFAULT 6,
+  max_items SMALLINT UNSIGNED NOT NULL DEFAULT 200,
+  last_run_at DATETIME NULL,
+  last_status VARCHAR(20) NULL,
+  last_message VARCHAR(500) NULL,
+  last_found INT UNSIGNED NOT NULL DEFAULT 0,
+  last_added INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uq_oppsrc_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS source_requests (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   organisation VARCHAR(200) NOT NULL,

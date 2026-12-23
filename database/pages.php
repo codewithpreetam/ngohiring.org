@@ -7,10 +7,10 @@ $updated = gmdate('j F Y');
 return [
     'about' => [
         'title' => 'About NGO Hiring',
-        'seo_title' => 'About NGO Hiring – India\'s Development Sector Job Board',
-        'seo_description' => 'NGO Hiring connects people who want to build a career with purpose to NGO jobs, CSR roles, fellowships, grants and development sector opportunities across India.',
+        'seo_title' => 'About NGO Hiring – Global Development Sector Job Board',
+        'seo_description' => 'NGO Hiring connects people who want to build a career with purpose to NGO jobs, CSR roles, fellowships, grants, tenders and development sector opportunities across Asia and worldwide.',
         'body' => <<<HTML
-<p><strong>NGO Hiring</strong> is a job and opportunities discovery platform built for India's social and development sector. We bring together NGO jobs, CSR and foundation roles, research and policy positions, fellowships, scholarships, grants and government schemes in one clean, searchable place.</p>
+<p><strong>NGO Hiring</strong> is a job and opportunities discovery platform built for the social, development and humanitarian sector across Asia and the world. We bring together NGO jobs, CSR and foundation roles, research and policy positions, fellowships, scholarships, grants and government schemes in one clean, searchable place.</p>
 <h2>Why we exist</h2>
 <p>Development-sector opportunities are scattered across hundreds of organisation websites, PDFs and social posts. Talented people miss out, and organisations struggle to reach the right candidates. We fix that by collecting vacancies from original employer sources twice a day, checking them for completeness and publishing them with clear attribution and a direct link to apply.</p>
 <h2>What makes us different</h2>
@@ -63,7 +63,7 @@ HTML,
     ],
     'terms' => [
         'title' => 'Terms of Use',
-        'seo_title' => 'Terms of Use | NGO Hiring',
+        'seo_title' => 'Terms of Use for Job Seekers, Employers & Advertisers | NGO Hiring',
         'seo_description' => 'Terms and conditions for using NGO Hiring, including job listings, paid job alerts, career services and advertising.',
         'body' => <<<HTML
 <p><em>Last updated: {$updated}</em></p>
@@ -75,7 +75,7 @@ HTML,
 <h2>3. No fees to apply</h2>
 <p>Genuine employers do not ask candidates for money to apply or to secure a job. Never pay anyone claiming to represent an employer listed here, and <a href="/report">report</a> such requests to us.</p>
 <h2>4. Paid services</h2>
-<p>Job alert subscriptions and career services are provided for the period and scope described at purchase. Prices are in Indian Rupees and include applicable taxes unless stated. See our <a href="/refund-policy">Refund &amp; Cancellation Policy</a>.</p>
+<p>Job alert subscriptions and career services are provided for the period and scope described at purchase. Prices are shown in Indian rupees for visitors in India and in US dollars elsewhere, and include applicable taxes unless stated. See our <a href="/refund-policy">Refund &amp; Cancellation Policy</a>.</p>
 <h2>5. Acceptable use</h2>
 <p>You must not scrape this site at scale, attempt to break its security, submit false information, or use it to send spam or unlawful content.</p>
 <h2>6. Intellectual property</h2>
@@ -88,7 +88,7 @@ HTML,
     ],
     'disclaimer' => [
         'title' => 'Disclaimer',
-        'seo_title' => 'Disclaimer | NGO Hiring',
+        'seo_title' => 'Disclaimer: Job Listings, External Links & Ads | NGO Hiring',
         'seo_description' => 'Important information about the accuracy of job listings, third-party links and advertising on NGO Hiring.',
         'body' => <<<HTML
 <p>NGO Hiring is an information service. Job and opportunity listings are collected from the original organisations' public pages, feeds and APIs, or submitted to us directly. We display a summary with attribution and always link to the official source.</p>
@@ -124,8 +124,8 @@ HTML,
     ],
     'cookie-policy' => [
         'title' => 'Cookie Policy',
-        'seo_title' => 'Cookie Policy | NGO Hiring',
-        'seo_description' => 'Which cookies NGO Hiring uses and how to control them.',
+        'seo_title' => 'Cookie Policy: Cookies We Use & Your Choices | NGO Hiring',
+        'seo_description' => 'Which cookies NGO Hiring uses, why we use them, and how you can accept, refuse or delete them in your browser at any time.',
         'body' => <<<HTML
 <p>We use a small number of cookies and similar technologies.</p>
 <ul>

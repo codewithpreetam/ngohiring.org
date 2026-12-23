@@ -60,7 +60,7 @@ $sources = [
         'careers_url' => 'https://developmentwala.org/jobs',
         'source_type' => 'aggregator_api',
         'method' => 'sitemap',
-        'config' => json_encode(['sitemap_url' => 'https://developmentwala.org/sitemap.xml', 'url_pattern' => '/developmentwala\.org\/(jobs|internships|consultancies|volunteer|fellowships)\/[^\/?]+$/']),
+        'config' => json_encode(['sitemap_url' => 'https://developmentwala.org/sitemap.xml', 'url_pattern' => '/developmentwala\.org\/(jobs|internships|consultancies|volunteer)\/[^\/?]+$/']),
         'allowed_hosts' => 'developmentwala.org,www.developmentwala.org',
         'terms_notes' => 'Sister job board run by the same founder (Development Wala). robots.txt allows /jobs, /internships, /fellowships etc. (checked Dec 2026). Each page publishes schema.org JobPosting data. Grants pages have no JobPosting data and are not imported.',
         'republish_permission' => 'full',

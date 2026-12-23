@@ -49,7 +49,12 @@ final class ScraperController extends Base
             $r['existing'] = \App\Services\CareersPage::existingSource((string) $r['careers_url']);
         }
         unset($r);
-        $this->view('scraper/sources', ['sources' => $sources, 'requests' => $requests], 'Job sources');
+        try {
+            $oppSources = DB::all("SELECT s.*, (SELECT COUNT(*) FROM opportunities o WHERE o.source_id = s.id AND o.status = 'published' AND (o.deadline IS NULL OR o.deadline >= UTC_TIMESTAMP())) live FROM opportunity_sources s ORDER BY s.enabled DESC, s.name");
+        } catch (\Throwable) {
+            $oppSources = [];
+        }
+        $this->view('scraper/sources', ['sources' => $sources, 'requests' => $requests, 'oppSources' => $oppSources], 'Job sources');
     }
 
     /** Approve a submitted careers page: it becomes an enabled source, and a first test run shows what it finds. */
@@ -186,6 +191,30 @@ final class ScraperController extends Base
         DB::run('UPDATE sources SET enabled = 1 - enabled, consecutive_failures = 0, updated_at = UTC_TIMESTAMP() WHERE id = ?', [(int) $p['id']]);
         Audit::log('source.toggle', 'source', (int) $p['id']);
         $this->done('Source updated.', back_url(admin_url('sources')));
+    }
+
+    /** Read one opportunity source now (fellowships, grants, tenders, events). */
+    public function oppSourceRun(array $p): void
+    {
+        $this->auth('sources.manage');
+        @set_time_limit(300);
+        $s = DB::one('SELECT * FROM opportunity_sources WHERE id = ?', [(int) $p['id']]);
+        if (!$s) {
+            abort(404);
+        }
+        $r = \App\Services\Opportunities\Importer::runSource($s, static fn () => null);
+        \App\Services\Opportunities\Importer::cleanup();
+        \App\Core\PageCache::flush();
+        Audit::log('opportunity_source.run', 'opportunity_source', (int) $s['id']);
+        $this->done($s['name'] . ': ' . $r['message'], admin_url('sources') . '#opportunity-sources', $r['status'] === 'failed' ? 'error' : 'success');
+    }
+
+    public function oppSourceToggle(array $p): void
+    {
+        $this->auth('sources.manage');
+        DB::run('UPDATE opportunity_sources SET enabled = 1 - enabled, updated_at = UTC_TIMESTAMP() WHERE id = ?', [(int) $p['id']]);
+        Audit::log('opportunity_source.toggle', 'opportunity_source', (int) $p['id']);
+        $this->done('Opportunity source updated.', admin_url('sources') . '#opportunity-sources');
     }
 
     public function sourceDelete(array $p): void

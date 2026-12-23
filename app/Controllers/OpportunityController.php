@@ -15,6 +15,7 @@ final class OpportunityController extends Controller
         'fellowship' => ['h1' => 'Fellowships in Asia & Worldwide', 'title' => 'Fellowships for Social Sector & Development Professionals', 'desc' => 'Latest fellowships across Asia and worldwide for young professionals, researchers and changemakers — government, CSR, foundation and international fellowships with eligibility and deadlines.'],
         'scholarship' => ['h1' => 'Scholarships', 'title' => 'Scholarships for Students in Asia & Worldwide', 'desc' => 'Find scholarships for students from Asia and around the world — undergraduate, postgraduate, PhD and international scholarships with eligibility, award amount and deadlines.'],
         'grant' => ['h1' => 'Grants & Funding Opportunities for NGOs', 'title' => 'Grants for NGOs, Calls for Proposals & CSR Funding', 'desc' => 'Open grants, calls for proposals, CSR funding and donor opportunities for NGOs, social enterprises and researchers in Asia and worldwide.'],
+        'event' => ['h1' => 'Social Sector Events, Conferences & Webinars', 'title' => 'NGO & Development Sector Events, Webinars and Info Days', 'desc' => 'Upcoming conferences, webinars, trainings, camps and funding info days for NGO and development professionals in Asia and worldwide, with dates and how to register.'],
         'tender' => ['h1' => 'Tenders, RFPs & Expressions of Interest', 'title' => 'Development Tenders, RFPs & EOIs in Asia & Worldwide', 'desc' => 'Open tenders, requests for proposals and expressions of interest for consultants, firms and NGOs, from World Bank-financed projects and development organisations across Asia and worldwide.'],
         'scheme' => ['h1' => 'Government Schemes & Development Programmes', 'title' => 'Government Schemes & Development Programmes in India', 'desc' => 'Central and state government schemes and development programmes — eligibility, benefits and how to apply, explained simply.'],
     ];
@@ -57,13 +58,8 @@ final class OpportunityController extends Controller
         $kind = $region = '';
         $order = 'is_featured DESC, (deadline IS NULL), deadline ASC, id DESC';
         $consult = [];
-        if ($type === 'tender') {
-            $where[] = '(deadline IS NULL OR deadline >= UTC_TIMESTAMP())';
-            $kind = isset(\App\Services\Tenders::KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
-            if ($kind !== '') {
-                $where[] = 'notice_type = :kind';
-                $params['kind'] = \App\Services\Tenders::KINDS[$kind];
-            }
+        // Every type: filter by world region; otherwise Asia first (schemes are national, so left as they are).
+        if ($type !== 'scheme') {
             $region = isset(\App\Services\JobQuery::REGIONS[$_GET['region'] ?? '']) ? $_GET['region'] : '';
             $inRegion = \App\Services\Tenders::regionSql($region ?: 'asia');
             if ($region !== '') {
@@ -71,7 +67,22 @@ final class OpportunityController extends Controller
             } else {
                 $order = "is_featured DESC, {$inRegion} DESC, (deadline IS NULL), deadline ASC, id DESC";
             }
+        }
+        if ($type === 'tender') {
+            $where[] = '(deadline IS NULL OR deadline >= UTC_TIMESTAMP())';
+            $kind = isset(\App\Services\Tenders::KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
+            if ($kind !== '') {
+                $where[] = 'notice_type = :kind';
+                $params['kind'] = \App\Services\Tenders::KINDS[$kind];
+            }
             $consult = \App\Services\JobQuery::fromFilters(['type' => ['CONTRACTOR']])->fetch(6);
+        } elseif ($type !== 'scheme') {
+            // Closed items are kept a while for their pages, but listings show what is still open.
+            $where[] = '(deadline IS NULL OR deadline >= UTC_TIMESTAMP())';
+        }
+        if ($type === 'event') {
+            $where[] = '(COALESCE(event_end, deadline) IS NULL OR COALESCE(event_end, deadline) >= UTC_TIMESTAMP())';
+            $order = $region !== '' ? 'is_featured DESC, (event_start IS NULL), event_start ASC, id DESC' : 'is_featured DESC, ' . \App\Services\Tenders::regionSql('asia') . ' DESC, (event_start IS NULL), event_start ASC, id DESC';
         }
         $w = implode(' AND ', $where);
         $total = (int) DB::val("SELECT COUNT(*) FROM opportunities WHERE {$w}", $params);
@@ -118,9 +129,27 @@ final class OpportunityController extends Controller
             'dateModified' => gmdate('c', (int) strtotime($o['updated_at'] . ' UTC')),
             'isPartOf' => ['@id' => base_url() . '/#website'],
         ] + ($o['provider'] ? ['about' => ['@type' => 'Organization', 'name' => $o['provider']]] : [])];
+        if ($type === 'event' && $o['event_start']) {
+            $mode = ['online' => 'OnlineEventAttendanceMode', 'hybrid' => 'MixedEventAttendanceMode', 'in-person' => 'OfflineEventAttendanceMode'][$o['event_mode'] ?? ''] ?? null;
+            $place = $o['event_mode'] === 'online' || (!$o['location'] && $o['event_mode'] !== 'in-person')
+                ? ['@type' => 'VirtualLocation', 'url' => $o['apply_url'] ?: url($meta['path'] . '/' . $o['slug'])]
+                : ['@type' => 'Place', 'name' => $o['location'] ?: 'See event details', 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $o['location'] ?: '', 'addressCountry' => $o['country_code'] ?: '']];
+            $ld[] = array_filter([
+                '@context' => 'https://schema.org', '@type' => 'Event', 'name' => $o['title'],
+                'description' => str_limit($o['overview'] ?: plain_text((string) $o['description']), 300),
+                'startDate' => gmdate('c', (int) strtotime($o['event_start'] . ' UTC')),
+                'endDate' => $o['event_end'] ? gmdate('c', (int) strtotime($o['event_end'] . ' UTC')) : null,
+                'eventStatus' => 'https://schema.org/EventScheduled',
+                'eventAttendanceMode' => $mode ? 'https://schema.org/' . $mode : null,
+                'location' => $place,
+                'organizer' => $o['provider'] ? ['@type' => 'Organization', 'name' => $o['provider']] : null,
+                'url' => url($meta['path'] . '/' . $o['slug']),
+                'image' => $o['featured_image'] ?: null,
+            ]);
+        }
         $this->render('opportunities/show', [
             'seo' => [
-                'title' => $o['seo_title'] ?: (mb_strlen($o['title']) <= 36 ? $o['title'] . ' – Eligibility and Application' : (mb_strlen($o['title']) <= 48 ? $o['title'] . ' – How to Apply' : $o['title'])) . ($open ? '' : ' (Closed)'),
+                'title' => $o['seo_title'] ?: ($type === 'event' ? (mb_strlen($o['title']) <= 40 ? $o['title'] . ' – Dates & Registration' : $o['title']) : (mb_strlen($o['title']) <= 36 ? $o['title'] . ' – Eligibility and Application' : (mb_strlen($o['title']) <= 48 ? $o['title'] . ' – How to Apply' : $o['title']))) . ($open ? '' : ' (Closed)'),
                 'description' => $o['seo_description'] ?: self::description($o, $open),
                 'canonical' => url($meta['path'] . '/' . $o['slug']), 'og_type' => 'article', 'image' => $o['featured_image'] ?: null, 'image_alt' => $o['title'],
                 'published' => $o['publish_at'] ?: $o['created_at'], 'modified' => $o['updated_at'],

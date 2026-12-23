@@ -24,7 +24,7 @@ final class Tenders
     ];
     /** Filter slugs used on /tenders. */
     public const KINDS = ['eoi' => 'Expression of interest', 'bids' => 'Invitation for bids', 'prequalification' => 'Prequalification'];
-    private const FIELDS = 'id,notice_type,noticedate,submission_deadline_date,submission_deadline_time,project_ctry_name,project_id,project_name,bid_reference_no,bid_description,procurement_group,procurement_method_name,contact_organization,regionname,notice_text';
+    public const FIELDS = 'id,notice_type,noticedate,submission_deadline_date,submission_deadline_time,project_ctry_name,project_id,project_name,bid_reference_no,bid_description,procurement_group,procurement_method_name,contact_organization,regionname,notice_text';
     private const EVERY = 6 * 3600;
     private const KEEP_CLOSED_DAYS = 30;
 
