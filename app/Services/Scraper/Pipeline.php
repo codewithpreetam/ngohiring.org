@@ -112,6 +112,14 @@ final class Pipeline
                     if ($logos['found']) {
                         $this->log('info', 'Found logos for ' . $logos['found'] . ' of ' . $logos['checked'] . ' organisations without one.');
                     }
+                    // Wikidata and official websites for employers and for the organisations behind opportunities; local WebP copies.
+                    $left = (int) ($budget * 0.9 - (microtime(true) - $started));
+                    if ($this->logoBudget > 0 && $left > 30 && !$this->httpOverride) {
+                        $more = \App\Services\Logos\Logos::run(max(20, $this->logoBudget * 2), min(180, $left - 20));
+                        if ($more['found'] || $more['stored']) {
+                            $this->log('info', sprintf('Logo coverage: %d new logos (Wikidata / official websites), %d stored as fast local copies.', $more['found'], $more['stored']));
+                        }
+                    }
                 } catch (\Throwable $e) {
                     $this->log('warning', 'Logo lookup stopped: ' . $e->getMessage());
                 }

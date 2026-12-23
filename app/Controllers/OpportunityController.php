@@ -110,6 +110,38 @@ final class OpportunityController extends Controller
         return Seo::fit(Seo::fit($lead, 160 - mb_strlen($tail)) . $tail, 160);
     }
 
+    /**
+     * A long title that starts like another listing's ("Contratação de consultor individual para … mamíferos" /
+     * "… peixes") keeps its first words and then the part where it differs, so every page title is unique once shortened.
+     */
+    private static function distinctTitle(array $o): string
+    {
+        $t = trim((string) $o['title']);
+        if (mb_strlen($t) <= 65) {
+            return $t;
+        }
+        $twin = DB::val('SELECT title FROM opportunities WHERE type = ? AND id <> ? AND LEFT(title, 40) = LEFT(?, 40) LIMIT 1', [$o['type'], $o['id'], $t]);
+        if (!is_string($twin)) {
+            return $t;
+        }
+        $n = 0;
+        $max = min(mb_strlen($t), mb_strlen($twin));
+        while ($n < $max && mb_substr($t, $n, 1) === mb_substr($twin, $n, 1)) {
+            $n++;
+        }
+        $words = preg_split('/\s+/u', $t) ?: [];
+        $head = implode(' ', array_slice($words, 0, 4));
+        // Start the distinct part one word before the first difference, for context.
+        $before = mb_substr($t, 0, $n);
+        $cut = mb_strrpos(rtrim(mb_substr($before, 0, (int) mb_strrpos($before . ' ', ' '))), ' ');
+        $rest = trim(mb_substr($t, $cut === false ? $n : $cut));
+        if (mb_strlen($head) + mb_strlen($rest) + 3 > 65) {
+            $rest = mb_substr($rest, 0, 62 - mb_strlen($head));
+            $rest = mb_substr($rest, 0, (int) (mb_strrpos($rest, ' ') ?: mb_strlen($rest)));
+        }
+        return $head . ' … ' . rtrim($rest, ' ,;:–-');
+    }
+
     public function show(string $type, string $slug): void
     {
         $o = DB::one('SELECT o.*, c.name AS category_name FROM opportunities o LEFT JOIN categories c ON c.id = o.category_id WHERE o.type = ? AND o.slug = ?', [$type, $slug]);
@@ -128,28 +160,13 @@ final class OpportunityController extends Controller
             'datePublished' => gmdate('c', (int) strtotime(($o['publish_at'] ?: $o['created_at']) . ' UTC')),
             'dateModified' => gmdate('c', (int) strtotime($o['updated_at'] . ' UTC')),
             'isPartOf' => ['@id' => base_url() . '/#website'],
-        ] + ($o['provider'] ? ['about' => ['@type' => 'Organization', 'name' => $o['provider']]] : [])];
-        if ($type === 'event' && $o['event_start']) {
-            $mode = ['online' => 'OnlineEventAttendanceMode', 'hybrid' => 'MixedEventAttendanceMode', 'in-person' => 'OfflineEventAttendanceMode'][$o['event_mode'] ?? ''] ?? null;
-            $place = $o['event_mode'] === 'online' || (!$o['location'] && $o['event_mode'] !== 'in-person')
-                ? ['@type' => 'VirtualLocation', 'url' => $o['apply_url'] ?: url($meta['path'] . '/' . $o['slug'])]
-                : ['@type' => 'Place', 'name' => $o['location'] ?: 'See event details', 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $o['location'] ?: '', 'addressCountry' => $o['country_code'] ?: '']];
-            $ld[] = array_filter([
-                '@context' => 'https://schema.org', '@type' => 'Event', 'name' => $o['title'],
-                'description' => str_limit($o['overview'] ?: plain_text((string) $o['description']), 300),
-                'startDate' => gmdate('c', (int) strtotime($o['event_start'] . ' UTC')),
-                'endDate' => $o['event_end'] ? gmdate('c', (int) strtotime($o['event_end'] . ' UTC')) : null,
-                'eventStatus' => 'https://schema.org/EventScheduled',
-                'eventAttendanceMode' => $mode ? 'https://schema.org/' . $mode : null,
-                'location' => $place,
-                'organizer' => $o['provider'] ? ['@type' => 'Organization', 'name' => $o['provider']] : null,
-                'url' => url($meta['path'] . '/' . $o['slug']),
-                'image' => $o['featured_image'] ?: null,
-            ]);
+        ] + ($o['provider'] ? ['about' => Seo::providerOrg($o)] : [])];
+        if ($item = Seo::opportunityLd($o, url($meta['path'] . '/' . $o['slug']), $open)) {
+            $ld[] = $item;
         }
         $this->render('opportunities/show', [
             'seo' => [
-                'title' => $o['seo_title'] ?: ($type === 'event' ? (mb_strlen($o['title']) <= 40 ? $o['title'] . ' – Dates & Registration' : $o['title']) : (mb_strlen($o['title']) <= 36 ? $o['title'] . ' – Eligibility and Application' : (mb_strlen($o['title']) <= 48 ? $o['title'] . ' – How to Apply' : $o['title']))) . ($open ? '' : ' (Closed)'),
+                'title' => $o['seo_title'] ?: ($type === 'event' ? (mb_strlen($o['title']) <= 40 ? $o['title'] . ' – Dates & Registration' : $o['title']) : (mb_strlen($o['title']) <= 36 ? $o['title'] . ' – Eligibility and Application' : (mb_strlen($o['title']) <= 48 ? $o['title'] . ' – How to Apply' : self::distinctTitle($o)))) . ($open ? '' : ' (Closed)'),
                 'description' => $o['seo_description'] ?: self::description($o, $open),
                 'canonical' => url($meta['path'] . '/' . $o['slug']), 'og_type' => 'article', 'image' => $o['featured_image'] ?: null, 'image_alt' => $o['title'],
                 'published' => $o['publish_at'] ?: $o['created_at'], 'modified' => $o['updated_at'],

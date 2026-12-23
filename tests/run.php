@@ -445,5 +445,44 @@ ok($rw !== null && $rw['type'] === 'event' && $rw['location'] === 'Online' && $r
 ok(Importer::normalise(['type' => 'grant', 'external_id' => 'x', 'title' => 'Old', 'deadline' => '2020-01-01 00:00:00']) === null, 'closed items are not imported');
 ok(event_dates('2027-02-02 09:00:00', '2027-02-06 17:00:00') === '2–6 Feb 2027' && event_dates('2027-01-30 00:00:00', '2027-02-02 00:00:00') === '30 Jan – 2 Feb 2027', 'event dates shown as a range');
 
+section('Logos, structured data for every opportunity, role pages');
+use App\Services\Logos\Wikidata;
+use App\Services\Logos\LogoCache;
+ok(Wikidata::key('The Council on Energy, Environment & Water') === Wikidata::key('Council on Energy, Environment and Water'), 'names compared without "The", "&" or punctuation');
+ok(in_array('Council on Energy, Environment and Water', Wikidata::variants('Council on Energy, Environment and Water (CEEW)'), true) && in_array('Room to Read', Wikidata::variants('Room to Read India'), true), 'name variants drop the acronym and a trailing "India"');
+$cu = Wikidata::commonsUrl('European Commission.svg');
+ok(str_starts_with($cu, 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/European_Commission.svg/250px-European_Commission.svg.png'), 'Wikimedia Commons logo address (SVG rendered as PNG)');
+if (LogoCache::supported()) {
+    $im = imagecreatetruecolor(400, 200);
+    imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
+    imagefilledrectangle($im, 100, 50, 300, 150, imagecolorallocate($im, 120, 10, 30));
+    ob_start(); imagepng($im); $png = ob_get_clean();
+    $p = LogoCache::fromBytes($png, 'test-logo');
+    $size = $p ? getimagesize(BASE_PATH . '/public' . $p) : null;
+    ok($p !== null && str_ends_with($p, '.webp') && $size && $size[0] <= 256 && $size[1] <= 160 && abs($size[0] / $size[1] - 2) < 0.2, 'logo stored as WebP, white margin trimmed, never stretched');
+    LogoCache::forget($p);
+    $white = imagecreatetruecolor(200, 200);
+    imagefill($white, 0, 0, imagecolorallocate($white, 255, 255, 255));
+    ob_start(); imagepng($white); $wp = ob_get_clean();
+    ok(LogoCache::fromBytes($wp, 'test-white') === null, 'blank (white) logo rejected, initials shown instead');
+}
+$base = ['id' => 1, 'title' => 'T', 'overview' => 'O', 'description' => 'D', 'provider' => 'Some Foundation', 'deadline' => '2027-03-01 23:59:00', 'opening_date' => null, 'funding_amount' => 5000, 'currency' => 'USD',
+    'location' => 'Kenya', 'country_code' => 'KE', 'featured_image' => null, 'apply_url' => 'https://example.org/apply', 'reference_no' => 'R-1', 'notice_type' => 'Request for Expression of Interest',
+    'eligibility' => null, 'created_at' => '2026-12-01 00:00:00', 'event_start' => '2027-02-01 09:00:00', 'event_end' => null, 'event_mode' => 'online', 'org_logo' => null];
+$types = [];
+foreach (['fellowship', 'scholarship', 'grant', 'tender', 'event', 'scheme'] as $t) {
+    $types[$t] = App\Services\Seo::opportunityLd(['type' => $t] + $base, 'https://ngohiring.org/x', true)['@type'] ?? null;
+}
+ok($types === ['fellowship' => 'EducationalOccupationalProgram', 'scholarship' => 'MonetaryGrant', 'grant' => 'MonetaryGrant', 'tender' => 'Demand', 'event' => 'Event', 'scheme' => 'GovernmentService'], 'each opportunity type has its own structured data');
+$ev = App\Services\Seo::opportunityLd(['type' => 'event'] + $base, 'https://ngohiring.org/x', true);
+ok(($ev['location']['@type'] ?? '') === 'VirtualLocation' && isset($ev['offers'], $ev['image'], $ev['endDate']), 'online event: virtual location, offers, image and end date');
+$remoteJob = ['id' => 1, 'title' => 'Outreach Intern', 'description' => 'x', 'date_posted' => '2026-12-01 00:00:00', 'org_name' => 'Org', 'external_id' => null, 'valid_through' => null, 'employment_type' => 'INTERN',
+    'city' => 'Remote', 'state' => null, 'country_code' => 'IN', 'work_mode' => 'onsite', 'salary_min' => null, 'salary_max' => null, 'experience_min' => null, 'education' => '', 'slug' => 'x'];
+$jl = App\Services\Seo::jobPostingLd($remoteJob, ['logo_url' => '/uploads/logos/org-1-abc.webp'], []);
+ok(($jl['jobLocationType'] ?? '') === 'TELECOMMUTE' && !isset($jl['jobLocation']) && str_starts_with((string) ($jl['hiringOrganization']['logo'] ?? ''), 'http'), '"Remote" as a city becomes a remote job; stored logo given as a full address');
+ok(App\Services\Scraper\Normalizer::titleEmploymentType('Nigeria Recruitment Intern') === 'INTERN', 'internship found from the title');
+$po = App\Services\JobQuery::fromFilters(['title_words' => ['programme officer', 'program officer']]);
+ok($po->count() >= 0, 'role page filter (whole words in the job title) runs');
+
 echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
 exit($fail ? 1 : 0);

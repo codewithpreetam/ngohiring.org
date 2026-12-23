@@ -67,7 +67,10 @@ CREATE TABLE IF NOT EXISTS organisations (
   slug VARCHAR(200) NOT NULL,
   website VARCHAR(500) NULL,
   logo_url VARCHAR(500) NULL,
+  logo_origin VARCHAR(500) NULL,
+  logo_source VARCHAR(20) NULL,
   logo_checked_at DATETIME NULL,
+  wd_checked_at DATETIME NULL,
   description TEXT NULL,
   org_type VARCHAR(60) NULL,
   city VARCHAR(100) NULL,
@@ -877,4 +880,19 @@ CREATE TABLE IF NOT EXISTS source_requests (
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   KEY idx_sr_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Organisations behind fellowships, grants, tenders and events (matched to opportunities by name) and their logos.
+CREATE TABLE IF NOT EXISTS providers (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  name_key VARCHAR(190) NOT NULL,
+  website VARCHAR(500) NULL,
+  logo_url VARCHAR(500) NULL,
+  logo_origin VARCHAR(500) NULL,
+  logo_source VARCHAR(20) NULL,
+  checked_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uq_provider_key (name_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

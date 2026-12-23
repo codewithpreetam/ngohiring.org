@@ -5,6 +5,7 @@ $dl = days_left($o['deadline'] ?? null);
 $ico = ['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'scheme' => 'landmark', 'tender' => 'file', 'event' => 'calendar'][$o['type']] ?? 'star';
 $isTender = $o['type'] === 'tender';
 $isEvent = $o['type'] === 'event';
+$oLogo = App\Services\Logos\Logos::forOpportunity($o);
 ?>
 <article class="opp-card<?= $isTender || $isEvent || empty($o['featured_image']) ? " opp-card--tender" : "" ?>">
   <div class="opp-card__img">
@@ -13,7 +14,7 @@ $isEvent = $o['type'] === 'event';
   <div class="opp-card__body">
     <span class="opp-card__type"><?= e($isTender && !empty($o['notice_type']) ? $o['notice_type'] : $t['single']) ?><?php if (!empty($o['is_demo'])): ?> <span class="demo-tag">Sample</span><?php endif; ?></span>
     <h3><a href="<?= e(url($t['path'] . '/' . $o['slug'])) ?>"><?= e($o['title']) ?></a></h3>
-    <?php if (!empty($o['provider'])): ?><div class="muted small"><?= e($o['provider']) ?></div><?php endif; ?>
+    <?php if (!empty($o['provider'])): ?><div class="opp-prov"><?= org_logo($oLogo ?: null, (string) $o['provider'], 'org-logo--xs') ?><span><?= e($o['provider']) ?></span></div><?php endif; ?>
     <?php if (!empty($o['location'])): ?><div class="small"><?= icon('pin') ?> <?= e($o['location']) ?></div><?php endif; ?>
     <?php if (!empty($o['funding_amount'])): ?><div class="small"><?= icon(money_icon($o['currency'] ?? 'INR')) ?> <?= e(money($o['funding_amount'], $o['currency'] ?: 'INR')) ?></div><?php endif; ?>
     <?php if ($isEvent && !empty($o['event_start'])): ?>

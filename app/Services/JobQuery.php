@@ -99,6 +99,14 @@ final class JobQuery
             $q->params += $p;
             $q->where[] = "EXISTS (SELECT 1 FROM job_categories jc JOIN categories c ON c.id = jc.category_id WHERE jc.job_id = j.id AND c.slug IN {$in})";
         }
+        // Role and employer landing pages: words in the job title ("programme officer") or the employer's name (UN agencies), as whole words.
+        foreach (['title_words' => 'j.title', 'org_words' => 'j.org_name'] as $key => $col) {
+            $words = array_values(array_filter(array_map(static fn ($w) => preg_replace('/[^\p{L}\p{N} &\-]/u', '', (string) $w), (array) ($f[$key] ?? []))));
+            if ($words) {
+                $q->where[] = $col . ' REGEXP :' . $key;
+                $q->params[$key] = '(^|[^[:alnum:]])(' . implode('|', array_map(static fn ($w) => str_replace(' ', '[[:space:]-]+', $w), $words)) . ')([^[:alnum:]]|$)';
+            }
+        }
         if (!empty($f['org'])) {
             $q->where[] = 'j.organisation_id = (SELECT id FROM organisations WHERE slug = :org)';
             $q->params['org'] = (string) $f['org'];

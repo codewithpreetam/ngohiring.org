@@ -147,6 +147,7 @@
     }
     input.addEventListener('input', function () {
       clearTimeout(timer);
+      if (input.getAttribute('data-suggest') === 'off') { items = []; close(); return; } // home search on an opportunity tab
       var q = input.value.trim();
       if (q.length < 2) { items = []; close(); return; }
       timer = setTimeout(function () {
@@ -545,13 +546,51 @@
   if (b) b.addEventListener('click', function () { window.print(); });
 })();
 
+/* Home search tabs: Jobs, Internships, Fellowships, Scholarships, Grants, Tenders, Events */
+(function () {
+  var list = document.querySelector('[data-search-tabs]');
+  var f = document.getElementById('home-search');
+  if (!list || !f) return;
+  var tabs = Array.prototype.slice.call(list.querySelectorAll('[role=tab]'));
+  function pick(t, focus) {
+    var key = t.getAttribute('data-tab');
+    tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
+    f.action = t.getAttribute('data-action');
+    f.setAttribute('data-tab-now', key);
+    f.setAttribute('aria-labelledby', t.id);
+    var q = f.querySelector('input[name=q]');
+    q.placeholder = t.getAttribute('data-ph');
+    var ql = f.querySelector('[data-q-label]'); if (ql) ql.textContent = t.getAttribute('data-ph');
+    q.setAttribute('data-suggest', key === 'jobs' || key === 'intern' ? 'keyword' : 'off');
+    f.querySelector('[data-btn-label]').textContent = t.getAttribute('data-btn');
+    Array.prototype.forEach.call(f.querySelectorAll('[data-for]'), function (el) {
+      var show = (' ' + el.getAttribute('data-for') + ' ').indexOf(' ' + key + ' ') >= 0;
+      if (el.type !== 'hidden') el.hidden = !show;
+      var fields = el.matches('input,select') ? [el] : Array.prototype.slice.call(el.querySelectorAll('input,select'));
+      fields.forEach(function (x) { x.disabled = !show; });
+    });
+    if (focus) t.focus();
+  }
+  list.addEventListener('click', function (e) {
+    var t = e.target.closest('[role=tab]'); if (!t || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); pick(t, false);
+    f.querySelector('input[name=q]').focus({ preventScroll: true });
+  });
+  list.addEventListener('keydown', function (e) {
+    var i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+    if (n === null) return;
+    e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true);
+  });
+})();
+
 /* Home search: leave out filters that were not chosen, so the jobs URL stays clean */
 (function () {
   var f = document.querySelector('.hero--home form[data-search]');
   if (!f) return;
   f.addEventListener('submit', function () {
-    Array.prototype.forEach.call(f.querySelectorAll('select,input[name=q],input[name=location]'), function (el) { if (!el.value) el.disabled = true; });
-    setTimeout(function () { Array.prototype.forEach.call(f.querySelectorAll('[disabled]'), function (el) { el.disabled = false; }); }, 0);
+    Array.prototype.forEach.call(f.querySelectorAll('select,input[name=q],input[name=location]'), function (el) { if (!el.value && !el.disabled) { el.disabled = true; el.setAttribute('data-was-empty', ''); } });
+    setTimeout(function () { Array.prototype.forEach.call(f.querySelectorAll('[data-was-empty]'), function (el) { el.disabled = false; el.removeAttribute('data-was-empty'); }); }, 0);
   });
 })();
 

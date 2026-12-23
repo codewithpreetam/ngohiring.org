@@ -149,6 +149,17 @@ final class Installer
             DB::pdo()->exec('ALTER TABLE opportunities ADD KEY idx_opp_ext (external_id)');
             $changed++;
         }
+        // Jobs saved before the title rule: "Programme Intern", "M&E Consultant" get their employment type (filters, Google job data).
+        foreach (DB::all("SELECT id, title FROM jobs WHERE employment_type IS NULL OR employment_type = ''") as $jt) {
+            if ($et = \App\Services\Scraper\Normalizer::titleEmploymentType((string) $jt['title'])) {
+                DB::run('UPDATE jobs SET employment_type = ? WHERE id = ?', [$et, $jt['id']]);
+                $changed++;
+            }
+        }
+        // Logo coverage: where each logo came from, and when Wikidata was last asked.
+        $changed += self::addColumn('organisations', 'logo_origin', 'VARCHAR(500) NULL AFTER logo_url');
+        $changed += self::addColumn('organisations', 'logo_source', 'VARCHAR(20) NULL AFTER logo_origin');
+        $changed += self::addColumn('organisations', 'wd_checked_at', 'DATETIME NULL AFTER logo_checked_at');
         // Structured job-seeker profiles (no uploaded CV files).
         $changed += self::addColumn('candidates', 'employment', 'MEDIUMTEXT NULL');
         $changed += self::addColumn('candidates', 'education_list', 'TEXT NULL');
@@ -198,7 +209,7 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
         }
         // SEO tables and submitted careers pages (taken from schema.sql, so both stay in step).
         foreach (preg_split('/;\s*\n/', (string) file_get_contents(BASE_PATH . '/database/schema.sql')) ?: [] as $stmt) {
-            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue|source_requests|opportunity_sources)\b/', $stmt, $tm)
+            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue|source_requests|opportunity_sources|providers)\b/', $stmt, $tm)
                 && !DB::val('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$tm[1]])) {
                 DB::pdo()->exec(trim(preg_replace('/^--.*$/m', '', $stmt) ?? $stmt));
                 $changed++;

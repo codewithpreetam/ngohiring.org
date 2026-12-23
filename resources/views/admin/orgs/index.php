@@ -7,7 +7,7 @@
 </form>
 <form class="toolbar" method="post" action="<?= e(admin_url('organisations/find-logos')) ?>" data-busy="Finding logos (about a minute)…">
   <?= csrf_field() ?>
-  <span class="small muted grow">Logos are linked from each organisation's own website (nothing is copied to this site). The scraper finds them automatically; a logo you set here is never replaced.</span>
+  <span class="small muted grow">Logos are found automatically from each organisation's website and Wikidata, and kept as small copies on this site. See <a href="<?= e(admin_url('logos')) ?>">Logos</a> for coverage and the ones still missing. A logo you set is never replaced.</span>
   <button class="btn" type="submit"><?= icon('search') ?> Find missing logos</button>
 </form>
 <div class="tbl-wrap"><table class="tbl">

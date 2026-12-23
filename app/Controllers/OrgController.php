@@ -76,7 +76,8 @@ final class OrgController extends Controller
                 'canonical' => url('organisations/' . $org['slug']),
                 // Indexed only with live jobs or a real description (no empty profile pages).
                 'robots' => ($n > 0 || $hasAbout) ? null : Seo::NOINDEX,
-                'image' => $org['logo_url'] ?: null, 'image_alt' => $org['name'] . ' logo',
+                // Logos are small badges (at most 256 px): social previews use the site's full-size image; the logo is in the page's Organization data.
+                'image' => null,
             ],
             'ld' => $ld, 'crumbs' => $crumbs, 'org' => $org, 'jobs' => $jobs, 'past' => $past, 'opps' => $opps, 'cats' => $cats, 'places' => $places,
             'everCount' => (int) DB::val('SELECT COUNT(*) FROM jobs WHERE organisation_id = ?', [$org['id']]),

@@ -127,7 +127,9 @@ final class SiteController extends Base
         if ($name === '') {
             $this->done('Name is required.', back_url(admin_url('organisations')), 'error');
         }
-        $logo = Sanitizer::url(Request::str('logo_url', 500));
+        $logoIn = Request::str('logo_url', 500);
+        // A logo kept on this site (/uploads/…) is a path, not a full address: keep it as it is.
+        $logo = preg_match('#^/uploads/[A-Za-z0-9/_.-]+$#', $logoIn) && !str_contains($logoIn, '..') ? $logoIn : Sanitizer::url($logoIn);
         if (!empty($_FILES['logo']['name'])) {
             try {
                 $up = Uploader::image($_FILES['logo'], 2 * 1024 * 1024, 600);
@@ -153,6 +155,10 @@ final class SiteController extends Base
         ];
         if ($old) {
             DB::update('organisations', $data, 'id = :id', ['id' => $id]);
+            if ((string) ($old['logo_url'] ?? '') !== (string) $logo) {
+                // Set by hand: never replaced by the automatic finder (an empty logo lets the finder look again).
+                DB::run('UPDATE organisations SET logo_source = ?, logo_origin = NULL, logo_checked_at = ?, wd_checked_at = NULL WHERE id = ?', [$logo ? 'admin' : null, $logo ? now_utc() : null, $id]);
+            }
             if ($old['name'] !== $name) {
                 DB::run('UPDATE jobs SET org_name = ? WHERE organisation_id = ?', [$name, $id]);
             }

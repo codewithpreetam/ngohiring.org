@@ -44,23 +44,49 @@ if (!$inIndia) {
       <span class="eyebrow"><span class="dot"></span><?= $stats['jobs'] > 0 ? number_format($stats['jobs']) . ' live jobs' : 'New opportunities' ?><?= !empty($stats['week']) ? ' · <a href="' . e(url('jobs', ['posted' => 7])) . '">' . number_format($stats['week']) . ' new this week</a>' : '' ?><span class="eyebrow__more"> · updated twice daily</span></span>
       <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO &amp; development jobs across Asia &amp; <span class="hl">the world<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
       <p class="lead">Jobs, fellowships and grants from NGOs, foundations, CSR teams and UN agencies, in one place. Every listing links to the organisation's own site.</p>
-      <form class="search-box" action="<?= e(url('jobs')) ?>" method="get" role="search" data-search>
+      <?php
+      // One search for everything: Jobs (default), internships and every opportunity type.
+      $navC = App\Services\Nav::counts();
+      $sTabs = [
+          'jobs' => ['Jobs', 'briefcase', url('jobs'), 'Job title, skill or organisation', 'Search jobs', (int) ($navC['jobs']['all'] ?? 0)],
+          'intern' => ['Internships', 'sprout', url('jobs'), 'Internship role or organisation', 'Search internships', (int) ($navC['jobs']['intern'] ?? 0)],
+      ];
+      foreach (['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'tender' => 'file', 'event' => 'calendar'] as $st => $si) {
+          $sm = opportunity_types()[$st];
+          $sTabs[$st] = [$st === 'tender' ? 'Tenders & RFPs' : ($st === 'event' ? 'Events' : $sm['label']), $si, url($sm['path']), 'Search ' . strtolower($st === 'tender' ? 'tenders, RFPs and EOIs' : $sm['label']) . ' by name or organisation', 'Search ' . strtolower($st === 'tender' ? 'tenders' : $sm['label']), (int) ($navC['opp'][$st] ?? 0)];
+      }
+      ?>
+      <div class="search-tabs" role="tablist" aria-label="What are you looking for?" data-search-tabs>
+        <?php foreach ($sTabs as $tk => [$tl, $ti, $ta, $tp, $tb, $tn]): ?>
+          <a role="tab" id="st-<?= e($tk) ?>" href="<?= e($tk === 'intern' ? url('ngo-internships') : $ta) ?>" aria-selected="<?= $tk === 'jobs' ? 'true' : 'false' ?>" aria-controls="home-search" tabindex="<?= $tk === 'jobs' ? '0' : '-1' ?>"
+             data-tab="<?= e($tk) ?>" data-action="<?= e($ta) ?>" data-ph="<?= e($tp) ?>" data-btn="<?= e($tb) ?>"><?= icon($ti) ?><span><?= e($tl) ?></span><?php if ($tn > 0): ?><small><?= $tn > 999 ? number_format($tn / 1000, 1) . 'k' : $tn ?></small><?php endif; ?></a>
+        <?php endforeach; ?>
+      </div>
+      <form class="search-box search-box--tabbed" id="home-search" role="tabpanel" aria-labelledby="st-jobs" action="<?= e(url('jobs')) ?>" method="get" data-search data-tab-now="jobs">
         <div class="search-field">
-          <?= icon('search') ?><label for="hq" class="sr-only">Job title, skill or organisation</label>
-          <input id="hq" name="q" type="search" placeholder="Job title or organisation" autocomplete="off" data-suggest="keyword">
+          <?= icon('search') ?><label for="hq" class="sr-only" data-q-label>Job title, skill or organisation</label>
+          <input id="hq" name="q" type="search" placeholder="Job title, skill or organisation" autocomplete="off" data-suggest="keyword">
           <div class="suggest" role="listbox"></div>
         </div>
-        <div class="search-field">
+        <div class="search-field" data-for="jobs intern">
           <?= icon('pin') ?><label for="hl" class="sr-only"><?= $inIndia ? 'City, state or remote' : 'City, country or remote' ?></label>
           <input id="hl" name="location" type="text" placeholder="<?= $inIndia ? 'City, state or remote' : 'City, country or remote' ?>" autocomplete="off" data-suggest="location">
           <div class="suggest" role="listbox"></div>
         </div>
-        <button class="btn btn--primary btn--lg" type="submit"><?= icon('search') ?> Search jobs</button>
+        <div class="search-field" data-for="fellowship scholarship grant tender event" hidden>
+          <?= icon('globe') ?><label for="hr" class="sr-only">Region</label>
+          <select id="hr" name="region" class="search-select" disabled><option value="">All regions (Asia first)</option><?php foreach (App\Services\JobQuery::REGIONS as $rk => [$rl]): ?><option value="<?= e($rk) ?>"><?= e(ucfirst(preg_replace('/^the /', '', $rl))) ?></option><?php endforeach; ?></select>
+        </div>
+        <button class="btn btn--primary btn--lg" type="submit"><?= icon('search') ?> <span data-btn-label>Search jobs</span></button>
         <div class="search-filters">
-          <label class="sf"><span class="sr-only">Job type</span><select name="type[]" class="sf__sel"><option value="">Any job type</option><?php foreach (App\Services\JobQuery::TYPES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
-          <label class="sf"><span class="sr-only">Experience</span><select name="exp" class="sf__sel"><option value="">Any experience</option><?php foreach (App\Services\JobQuery::EXPERIENCE as $k => [$l]): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
-          <label class="sf"><span class="sr-only">Posted</span><select name="posted" class="sf__sel"><option value="">Posted any time</option><?php foreach (App\Services\JobQuery::POSTED as $k => $l): ?><option value="<?= e((string) $k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
-          <label class="sf sf--check"><input type="checkbox" name="mode[]" value="remote"> <span>Remote only</span></label>
+          <input type="hidden" name="type[]" value="INTERN" data-for="intern" disabled>
+          <label class="sf" data-for="jobs"><span class="sr-only">Job type</span><select name="type[]" class="sf__sel"><option value="">Any job type</option><?php foreach (App\Services\JobQuery::TYPES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf" data-for="jobs"><span class="sr-only">Experience</span><select name="exp" class="sf__sel"><option value="">Any experience</option><?php foreach (App\Services\JobQuery::EXPERIENCE as $k => [$l]): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf" data-for="jobs intern"><span class="sr-only">Posted</span><select name="posted" class="sf__sel"><option value="">Posted any time</option><?php foreach (App\Services\JobQuery::POSTED as $k => $l): ?><option value="<?= e((string) $k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf sf--check" data-for="jobs intern"><input type="checkbox" name="mode[]" value="remote"> <span>Remote only</span></label>
+          <label class="sf" data-for="tender" hidden><span class="sr-only">Kind of notice</span><select name="kind" class="sf__sel" disabled><option value="">All notices</option><?php foreach (App\Services\Tenders::KINDS as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf" data-for="fellowship scholarship grant tender" hidden><span class="sr-only">Deadline</span><select name="status" class="sf__sel" disabled><option value="">All open</option><option value="closing">Closing in 14 days</option></select></label>
+          <span class="sf-note" data-for="fellowship scholarship grant tender event" hidden><?= icon('check-circle') ?> Only open opportunities, with deadlines</span>
         </div>
       </form>
       <?php if ($popular): ?><div class="popular"><span>Popular:</span><?php foreach ($popular as [$l, $h]): ?><a class="chip" href="<?= e($h) ?>"><?= $l ?></a><?php endforeach; ?></div><?php endif; ?>

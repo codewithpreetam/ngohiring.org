@@ -49,6 +49,9 @@ $router->get($A . '/organisations/{id:\d+|new}/edit', 'Admin\SiteController@orgE
 $router->post($A . '/organisations/save', 'Admin\SiteController@orgSave');
 $router->post($A . '/organisations/merge', 'Admin\SiteController@orgMerge');
 $router->post($A . '/organisations/find-logos', 'Admin\SiteController@orgFindLogos');
+$router->get($A . '/logos', 'Admin\LogosController@index');
+$router->post($A . '/logos/run', 'Admin\LogosController@run');
+$router->post($A . '/logos/set', 'Admin\LogosController@set');
 $router->post($A . "/organisations/{$id}/delete", 'Admin\SiteController@orgDelete');
 $router->get($A . '/categories', 'Admin\SiteController@categories');
 $router->post($A . '/categories/save', 'Admin\SiteController@categorySave');

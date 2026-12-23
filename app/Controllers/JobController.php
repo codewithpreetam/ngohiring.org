@@ -59,6 +59,25 @@ final class JobController extends Controller
         'ngo-leadership' => ['label' => 'NGO Leadership', 'filters' => ['exp' => '10+'],
             'h1' => 'NGO Leadership Jobs (10+ Years Experience)', 'title' => 'NGO Leadership Jobs – Director & Head Roles',
             'desc' => 'Find NGO leadership jobs{where} for 10+ years of experience: directors, CEOs, country heads and senior leadership roles in the development sector.'],
+        // Roles people search for by name (whole words in the job title).
+        'programme-officer' => ['label' => 'Programme Officer', 'filters' => ['title_words' => ['programme officer', 'program officer', 'programme associate', 'program associate']],
+            'h1' => 'Programme Officer Jobs in NGOs', 'title' => 'Programme Officer Jobs – NGO & Development Sector',
+            'desc' => 'Browse {n} programme officer and programme associate jobs{where} with NGOs, foundations, CSR teams and development agencies. Apply on each organisation\'s own site.'],
+        'project-manager' => ['label' => 'Project Manager', 'filters' => ['title_words' => ['project manager', 'programme manager', 'program manager', 'project lead', 'programme lead']],
+            'h1' => 'NGO Project & Programme Manager Jobs', 'title' => 'NGO Project Manager & Programme Manager Jobs',
+            'desc' => 'Find {n} project manager and programme manager jobs{where} in NGOs and international development: lead projects in education, health, livelihoods and more.'],
+        'project-coordinator' => ['label' => 'Project Coordinator', 'filters' => ['title_words' => ['coordinator', 'co-ordinator']],
+            'h1' => 'NGO Project Coordinator Jobs', 'title' => 'NGO Project Coordinator Jobs – Programme & Field Coordination',
+            'desc' => 'Browse {n} project and programme coordinator jobs{where} with NGOs and development organisations, from district coordination to national programmes.'],
+        'field-officer' => ['label' => 'Field Officer', 'filters' => ['title_words' => ['field officer', 'field coordinator', 'field associate', 'community mobiliser', 'community mobilizer', 'block coordinator', 'district coordinator', 'cluster coordinator']],
+            'h1' => 'NGO Field Officer Jobs', 'title' => 'NGO Field Officer & Community Mobiliser Jobs',
+            'desc' => 'Find {n} field officer, community mobiliser and block or district coordinator jobs{where} with NGOs working in rural and urban communities.'],
+        'research-associate' => ['label' => 'Research Associate', 'filters' => ['title_words' => ['research associate', 'research assistant', 'research officer', 'research analyst', 'researcher', 'research fellow']],
+            'h1' => 'Research Associate Jobs in the Development Sector', 'title' => 'Research Associate & Research Officer Jobs – Development Sector',
+            'desc' => 'Browse {n} research associate, research officer and analyst jobs{where} with think tanks, NGOs and research organisations in the development sector.'],
+        'un' => ['label' => 'UN', 'filters' => ['org_words' => ['united nations', 'UNDP', 'UNICEF', 'UNHCR', 'UNFPA', 'UN Women', 'UNOPS', 'UNESCO', 'UNEP', 'UNAIDS', 'UN-Habitat', 'UNIDO', 'UNCTAD', 'UNRWA', 'World Food Programme', 'WFP', 'World Health Organization', 'International Labour Organization', 'International Organization for Migration', 'Food and Agriculture Organization', 'IFAD']],
+            'h1' => 'UN Jobs – United Nations Agency Vacancies', 'title' => 'UN Jobs – UNDP, UNICEF, WFP & United Nations Vacancies',
+            'desc' => 'Find {n} United Nations jobs{where} with UNDP, UNICEF, UNHCR, WFP, UN Women and other UN agencies. Every listing links to the agency\'s own vacancy page.'],
         'csr' => ['label' => 'CSR', 'filters' => ['category' => ['csr']],
             'h1' => 'CSR Jobs', 'title' => 'CSR Jobs – Corporate Social Responsibility Careers',
             'desc' => 'Browse CSR jobs{where} with corporate foundations and CSR teams: programme management, sustainability, partnerships and impact roles.'],
@@ -66,7 +85,9 @@ final class JobController extends Controller
 
     /** Old or duplicate landing slugs → the page that lists the same jobs (301). */
     private const SPECIAL_ALIASES = ['work-from-home-ngo' => 'remote-ngo', 'consultancy' => 'contract-ngo', 'ngo-consultancy' => 'contract-ngo',
-        'freshers-ngo' => 'fresher-ngo', 'volunteer' => 'ngo-volunteer', 'international' => 'international-development'];
+        'freshers-ngo' => 'fresher-ngo', 'volunteer' => 'ngo-volunteer', 'international' => 'international-development',
+        'nonprofit' => 'ngo', 'non-profit' => 'ngo', 'charity' => 'ngo', 'ngo-sector' => 'ngo', 'program-officer' => 'programme-officer', 'program-manager' => 'project-manager',
+        'programme-manager' => 'project-manager', 'united-nations' => 'un', 'un-agency' => 'un', 'field-coordinator' => 'field-officer', 'research-officer' => 'research-associate'];
 
     /** Filters accepted from the query string. */
     private function filters(): array
@@ -121,7 +142,10 @@ final class JobController extends Controller
         $catSlug = $p['cat'] ?? null;
         $locSlug = $p['loc'] ?? null;
         if ($catSlug !== null && isset(self::SPECIAL_ALIASES[$catSlug])) {
-            redirect(url(self::SPECIAL_ALIASES[$catSlug] . '-jobs' . ($locSlug !== null ? '-in-' . $locSlug : '')) . query_suffix(), 301);
+            $to = self::SPECIAL_ALIASES[$catSlug];
+            // Straight to the final page (one redirect, never a chain).
+            $dest = isset(self::SPECIAL[$to]['canonical']) ? ($locSlug !== null ? 'jobs-in-' . $locSlug : self::SPECIAL[$to]['canonical']) : $to . '-jobs' . ($locSlug !== null ? '-in-' . $locSlug : '');
+            redirect(url($dest) . query_suffix(), 301);
         }
         // Pages that list exactly the same jobs as another page are redirected there (no duplicates).
         if ($catSlug !== null && isset(self::SPECIAL[$catSlug]['canonical'])) {

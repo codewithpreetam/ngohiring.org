@@ -173,6 +173,7 @@ final class Seo
             $robots = self::INDEX;
         }
         $image = ($o['og_image'] ?? '') !== '' ? (string) $o['og_image'] : ($m['image'] ?? (setting('default_og_image') ?: url('assets/img/og-default.png')));
+        $image = self::absUrl($image) ?? url('assets/img/og-default.png'); // social sites need a full address (stored logos are /uploads/… paths)
         return [
             'title' => mb_substr($full, 0, 120),
             'description' => $desc,
@@ -326,6 +327,18 @@ final class Seo
         }
         $places = [];
         $locs = $locations ?: [['city' => $job['city'], 'state' => $job['state'], 'country_code' => $job['country_code']]];
+        // "Remote" / "Work from home" written as a city is not a place: the job is remote (Google: jobLocationType TELECOMMUTE).
+        $remoteWord = '/^(remote|work[\s-]*from[\s-]*home|wfh|anywhere|home[\s-]*based|online|virtual)\b/i';
+        $remoteCity = false;
+        foreach ($locs as $k => $l) {
+            if (!empty($l['city']) && preg_match($remoteWord, trim((string) $l['city']))) {
+                $locs[$k]['city'] = null;
+                $remoteCity = true;
+            }
+        }
+        if ($remoteCity) {
+            $job['work_mode'] = 'remote';
+        }
         foreach ($locs as $l) {
             $addr = array_filter([
                 '@type' => 'PostalAddress',
@@ -469,9 +482,108 @@ final class Seo
         };
     }
 
+    /** The organisation behind an opportunity, with its logo and website when known. */
+    public static function providerOrg(array $o): array
+    {
+        $logo = \App\Services\Logos\Logos::forOpportunity($o);
+        $site = \App\Services\Logos\Logos::providerWebsite((string) ($o['provider'] ?? ''));
+        return array_filter(['@type' => 'Organization', 'name' => (string) $o['provider'], 'logo' => self::absUrl($logo), 'url' => self::absUrl($site)]);
+    }
+
+    /**
+     * Structured data that fits each kind of opportunity (schema.org):
+     *   fellowship  → EducationalOccupationalProgram (programme with provider, deadline, stipend)
+     *   scholarship → MonetaryGrant (an award of money for study) + the funder
+     *   grant       → MonetaryGrant (funder, amount)
+     *   tender      → Demand (an organisation publicly seeking services or goods: an RFP, EOI or invitation for bids)
+     *   event       → Event (dates, online/in person, organiser, offers)
+     *   scheme      → GovernmentService
+     * Internships and consultancies are jobs: their pages carry JobPosting (INTERN / CONTRACTOR).
+     */
+    public static function opportunityLd(array $o, string $url, bool $open): ?array
+    {
+        $desc = str_limit($o['overview'] ?: plain_text((string) $o['description']), 300);
+        $org = $o['provider'] ? self::providerOrg($o) : null;
+        $deadline = $o['deadline'] ? gmdate('Y-m-d', (int) strtotime($o['deadline'] . ' UTC')) : null;
+        $amount = $o['funding_amount'] ? ['@type' => 'MonetaryAmount', 'value' => (float) $o['funding_amount'], 'currency' => $o['currency'] ?: 'USD'] : null;
+        $place = $o['location'] ? array_filter(['@type' => $o['country_code'] ? 'Country' : 'Place', 'name' => $o['location']]) : null;
+        $image = self::absUrl($o['featured_image'] ?: \App\Services\Logos\Logos::forOpportunity($o)) ?: url('assets/img/og-default.png');
+        $base = ['@context' => 'https://schema.org', 'name' => $o['title'], 'description' => $desc, 'url' => $url];
+        switch ($o['type']) {
+            case 'fellowship':
+                return array_filter($base + [
+                    '@type' => 'EducationalOccupationalProgram',
+                    'programType' => 'Fellowship',
+                    'provider' => $org,
+                    'applicationDeadline' => $deadline,
+                    'applicationStartDate' => $o['opening_date'] ? gmdate('Y-m-d', (int) strtotime($o['opening_date'] . ' UTC')) : null,
+                    'financialAidEligible' => $amount ? 'Stipend or funding provided' : null,
+                    'offers' => $amount ? ['@type' => 'Offer', 'category' => 'Stipend', 'price' => (float) $o['funding_amount'], 'priceCurrency' => $o['currency'] ?: 'USD'] : null,
+                    'programPrerequisites' => $o['eligibility'] ? str_limit(plain_text((string) $o['eligibility']), 300) : null,
+                    'educationalProgramMode' => $o['location'] && preg_match('/online|remote|virtual/i', (string) $o['location']) ? 'online' : null,
+                    'image' => $image,
+                ], static fn ($v) => $v !== null && $v !== '');
+            case 'scholarship':
+            case 'grant':
+                return array_filter($base + [
+                    '@type' => 'MonetaryGrant',
+                    'funder' => $org,
+                    'amount' => $amount,
+                    'identifier' => $o['reference_no'] ?: null,
+                    'image' => $image,
+                    'potentialAction' => $open && $o['apply_url'] ? ['@type' => 'ApplyAction', 'target' => $o['apply_url']] : null,
+                ], static fn ($v) => $v !== null && $v !== '');
+            case 'tender':
+                return array_filter($base + [
+                    '@type' => 'Demand',
+                    'identifier' => $o['reference_no'] ?: null,
+                    'category' => $o['notice_type'] ?: 'Request for proposals',
+                    'itemOffered' => ['@type' => 'Service', 'name' => $o['title']],
+                    'availabilityEnds' => $o['deadline'] ? gmdate('c', (int) strtotime($o['deadline'] . ' UTC')) : null,
+                    'availabilityStarts' => gmdate('c', (int) strtotime(($o['opening_date'] ?: $o['created_at']) . ' UTC')),
+                    'eligibleRegion' => $place,
+                    'seller' => $org, // in schema.org's Demand, the organisation that publishes the demand
+                    'businessFunction' => 'http://purl.org/goodrelations/v1#Buy',
+                ], static fn ($v) => $v !== null && $v !== '');
+            case 'event':
+                if (!$o['event_start']) {
+                    return null;
+                }
+                $mode = ['online' => 'OnlineEventAttendanceMode', 'hybrid' => 'MixedEventAttendanceMode', 'in-person' => 'OfflineEventAttendanceMode'][$o['event_mode'] ?? ''] ?? null;
+                $online = ['@type' => 'VirtualLocation', 'url' => $o['apply_url'] ?: $url];
+                $physical = ['@type' => 'Place', 'name' => $o['location'] ?: 'See event details', 'address' => array_filter(['@type' => 'PostalAddress', 'addressLocality' => $o['location'] ?: null, 'addressCountry' => $o['country_code'] ?: null])];
+                $location = $o['event_mode'] === 'hybrid' && $o['location'] ? [$physical, $online]
+                    : ($o['event_mode'] === 'online' || (!$o['location'] && $o['event_mode'] !== 'in-person') ? $online : $physical);
+                return array_filter($base + [
+                    '@type' => 'Event',
+                    'startDate' => gmdate('c', (int) strtotime($o['event_start'] . ' UTC')),
+                    'endDate' => gmdate('c', (int) strtotime(($o['event_end'] ?: $o['event_start']) . ' UTC')),
+                    'eventStatus' => 'https://schema.org/EventScheduled',
+                    'eventAttendanceMode' => $mode ? 'https://schema.org/' . $mode : null,
+                    'location' => $location,
+                    'organizer' => $org,
+                    'image' => [$image],
+                    'offers' => array_filter(['@type' => 'Offer', 'url' => $o['apply_url'] ?: $url, 'availability' => 'https://schema.org/' . ($open ? 'InStock' : 'SoldOut'),
+                        'validThrough' => $o['deadline'] ? gmdate('c', (int) strtotime($o['deadline'] . ' UTC')) : null,
+                        'price' => $o['funding_amount'] ? null : 0, 'priceCurrency' => $o['funding_amount'] ? null : 'USD']),
+                ], static fn ($v) => $v !== null && $v !== '');
+            case 'scheme':
+                return array_filter($base + [
+                    '@type' => 'GovernmentService',
+                    'provider' => $org ? ['@type' => 'GovernmentOrganization'] + $org : null,
+                    'areaServed' => $place,
+                    'serviceType' => 'Government scheme',
+                ], static fn ($v) => $v !== null && $v !== '');
+        }
+        return null;
+    }
+
     private static function absUrl(?string $u): ?string
     {
         $u = trim((string) $u);
+        if (str_starts_with($u, '/') && !str_starts_with($u, '//')) {
+            return rtrim(base_url(), '/') . $u; // a file on this site (stored logos)
+        }
         return $u !== '' && preg_match('#^https?://[^\s/]+\.[^\s]+#i', $u) ? $u : null;
     }
 

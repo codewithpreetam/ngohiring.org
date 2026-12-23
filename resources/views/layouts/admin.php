@@ -15,6 +15,7 @@ $nav = [
         ['opportunities', 'Fellowships & grants', 'star', 'content.manage', 0],
         ['posts', 'Blog & news', 'pen', 'content.manage', 0],
         ['organisations', 'Organisations', 'building', 'content.manage', 0],
+        ['logos', 'Logos', 'sparkle', 'content.manage', 0],
         ['pages', 'Pages', 'file', 'content.manage', 0],
         ['categories', 'Categories', 'kanban', 'content.manage', 0],
         ['media', 'Media library', 'sparkle', 'content.manage', 0],
