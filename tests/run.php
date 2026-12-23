@@ -332,7 +332,9 @@ ok(App\Services\Pricing::monthlySaving('IN') === 29, 'India monthly ₹149 shows
 ok(App\Services\Pricing::amount('alerts_weekly', 'USD') === 3.0, 'admin in India asking for the dollar price gets the standard tier');
 ok(!in_array('IN', App\Services\Pricing::lowCountries(), true) && in_array('NP', App\Services\Pricing::lowCountries(), true), 'reduced list has Nepal, never India');
 ok(App\Services\AlertService::priceText('weekly', 'INR') === '₹49', 'India price unchanged (₹49)');
-ok(money(2.5, 'USD') === '$2.50' && money(1200, 'EUR') === 'EUR 1,200', 'money() formats each currency');
+ok(money(2.5, 'USD') === '$2.50' && money(1200, 'EUR') === '€1,200' && money(45000, 'KES') === 'KSh 45,000' && money(500, 'UZS') === 'UZS 500', 'money() formats each currency with its symbol');
+ok(App\Services\Region::displayCurrency('GB') === 'GBP' && App\Services\Region::displayCurrency('DE') === 'EUR' && App\Services\Region::displayCurrency('IN') === 'INR' && App\Services\Region::displayCurrency('US') === 'USD' && App\Services\Region::displayCurrency('XX') === 'USD', 'each country shows its own currency');
+ok(App\Services\Pricing::symbol('GBP') === '£' && App\Services\Pricing::symbol('KES') === 'KSh' && App\Services\Pricing::symbol('UZS') === 'UZS', 'currency symbols for the country menu');
 ok(money_totals([['currency' => 'INR', 'total' => 98], ['currency' => 'USD', 'total' => 6]]) === '₹98 + $6', 'admin totals never add rupees to dollars');
 $visit(['ngoh_cc' => 'US']);
 $conv = App\Services\Fx::convert(855000, 'INR', 'USD');

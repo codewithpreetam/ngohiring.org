@@ -102,10 +102,41 @@ final class Pricing
         'JP' => 'JPY', 'CN' => 'CNY', 'HK' => 'HKD', 'TW' => 'TWD', 'KR' => 'KRW', 'MY' => 'MYR', 'VN' => 'VND', 'MM' => 'MMK', 'KH' => 'KHR',
         'BR' => 'BRL', 'MX' => 'MXN', 'CO' => 'COP', 'AR' => 'ARS', 'CL' => 'CLP', 'PE' => 'PEN', 'EG' => 'EGP', 'MA' => 'MAD', 'TN' => 'TND',
         'TR' => 'TRY', 'SA' => 'SAR', 'QA' => 'QAR', 'KW' => 'KWD', 'OM' => 'OMR', 'BH' => 'BHD', 'JO' => 'JOD', 'IL' => 'ILS', 'PL' => 'PLN', 'CZ' => 'CZK',
-        'HU' => 'HUF', 'RO' => 'RON',
+        'HU' => 'HUF', 'RO' => 'RON', 'BT' => 'BTN', 'MV' => 'MVR', 'MG' => 'MGA', 'BI' => 'BIF', 'UA' => 'UAH', 'BA' => 'BAM', 'RS' => 'RSD', 'MD' => 'MDL',
+        'GE' => 'GEL', 'AM' => 'AMD', 'KZ' => 'KZT', 'UZ' => 'UZS', 'KG' => 'KGS', 'TJ' => 'TJS', 'LB' => 'LBP', 'IQ' => 'IQD', 'YE' => 'YER', 'PS' => 'ILS',
+        'GT' => 'GTQ', 'HT' => 'HTG', 'HN' => 'HNL', 'BO' => 'BOB', 'LA' => 'LAK', 'FJ' => 'FJD', 'PG' => 'PGK', 'MN' => 'MNT', 'BG' => 'BGN', 'IS' => 'ISK',
+        'NA' => 'NAD', 'BW' => 'BWP', 'AO' => 'AOA', 'GM' => 'GMD', 'GN' => 'GNF', 'MR' => 'MRU', 'DJ' => 'DJF', 'ER' => 'ERN', 'LS' => 'LSL', 'SZ' => 'SZL',
+        'UY' => 'UYU', 'PY' => 'PYG', 'DO' => 'DOP', 'NI' => 'NIO', 'CR' => 'CRC', 'JM' => 'JMD', 'AL' => 'ALL', 'MK' => 'MKD', 'AZ' => 'AZN', 'SB' => 'SBD', 'WS' => 'WST', 'VU' => 'VUV',
     ];
     private const SYMBOL = ['GBP' => '£', 'EUR' => '€', 'JPY' => '¥', 'CNY' => 'CN¥', 'KRW' => '₩', 'ILS' => '₪', 'PHP' => '₱', 'NGN' => '₦', 'VND' => '₫', 'TRY' => '₺',
-        'CAD' => 'CA$', 'AUD' => 'A$', 'NZD' => 'NZ$', 'SGD' => 'S$', 'HKD' => 'HK$', 'BRL' => 'R$', 'MXN' => 'MX$', 'ZAR' => 'R ', 'CHF' => 'CHF '];
+        'CAD' => 'CA$', 'AUD' => 'A$', 'NZD' => 'NZ$', 'SGD' => 'S$', 'HKD' => 'HK$', 'BRL' => 'R$', 'MXN' => 'MX$', 'ZAR' => 'R ', 'CHF' => 'CHF ',
+        'USD' => '$', 'INR' => '₹', 'BDT' => '৳', 'THB' => '฿', 'UAH' => '₴', 'KZT' => '₸', 'MNT' => '₮', 'LAK' => '₭', 'GEL' => '₾', 'KHR' => '៛',
+        'KES' => 'KSh ', 'NPR' => 'Rs ', 'PKR' => 'Rs ', 'LKR' => 'Rs ', 'IDR' => 'Rp ', 'MYR' => 'RM ', 'GHS' => 'GH₵', 'UGX' => 'USh ', 'TZS' => 'TSh '];
+
+    /** The official currency of a country (ISO code), or null where prices stay in US dollars (US, Worldwide, dollarised countries). */
+    public static function localCurrency(?string $cc = null): ?string
+    {
+        $cc ??= Region::country();
+        if ($cc === 'IN') {
+            return 'INR';
+        }
+        $cur = self::LOCAL[$cc] ?? null;
+        return $cur !== null && Fx::usdPer($cur) !== null ? $cur : null;
+    }
+
+    /** "£", "€", "KSh", or the ISO code when a currency has no common symbol. */
+    public static function symbol(string $cur): string
+    {
+        return trim(self::SYMBOL[strtoupper($cur)] ?? strtoupper($cur));
+    }
+
+    /** "£2.36" style amount in a given currency (symbol before, no space for one-character symbols). */
+    public static function format(float $amount, string $cur): string
+    {
+        $cur = strtoupper($cur);
+        $txt = $amount >= 100 ? number_format(round($amount)) : number_format($amount, floor($amount) == $amount ? 0 : 2);
+        return isset(self::SYMBOL[$cur]) ? self::SYMBOL[$cur] . $txt : $cur . ' ' . $txt;
+    }
 
     /** "≈ £2.36" for a dollar amount in the visitor's local currency, or '' (India, US, Worldwide, unknown). */
     public static function localHint(float $usd, ?string $cc = null): string

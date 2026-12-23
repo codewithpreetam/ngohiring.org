@@ -201,7 +201,7 @@ function money(float|int|string|null $n, string $currency = 'INR'): string
     return match (strtoupper($currency)) {
         'INR' => money_inr($n),
         'USD' => '$' . number_format($n, floor($n) == $n ? 0 : 2),
-        default => strtoupper($currency) . ' ' . number_format($n, floor($n) == $n ? 0 : 2),
+        default => App\Services\Pricing::format($n, $currency),
     };
 }
 
@@ -209,7 +209,7 @@ function money(float|int|string|null $n, string $currency = 'INR'): string
 function salary_approx(array $job): string
 {
     $cur = strtoupper((string) ($job['salary_currency'] ?: 'INR'));
-    $to = App\Services\Region::currency();
+    $to = App\Services\Region::displayCurrency();
     if ($cur === $to || ($job['salary_min'] === null && $job['salary_max'] === null)) {
         return '';
     }
@@ -262,7 +262,7 @@ function money_totals(array $rows): string
 /** Icon for an amount: rupee for INR, dollar for USD, a banknote for anything else. */
 function money_icon(?string $currency = null): string
 {
-    return match (strtoupper((string) ($currency ?: 'INR'))) { 'INR' => 'rupee', 'USD' => 'dollar', default => 'money' };
+    return match (strtoupper((string) ($currency ?: 'INR'))) { 'INR' => 'rupee', 'USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD' => 'dollar', default => 'money' };
 }
 
 function salary_text(array $job): string

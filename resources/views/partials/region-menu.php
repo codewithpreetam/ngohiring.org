@@ -1,6 +1,8 @@
 <?php
-/** Flag menu: India (₹) or another country / Worldwide ($). See App\Services\Region. */
+/** Flag menu: country with its own currency (£ UK, € Germany, ₹ India…), or Worldwide ($). See App\Services\Region. */
+use App\Services\Pricing;
 use App\Services\Region;
+$rCur = Region::displayCurrency();
 
 $rcc = Region::country();
 $rWithJobs = array_column(App\Services\Nav::footer()['countries'] ?? [], 'code');
@@ -14,15 +16,15 @@ $rFlag = static function (string $cc, int $w = 20): string {
 };
 ?>
 <details class="region-drop" data-region-drop>
-  <summary aria-label="Country and currency: <?= e(Region::name()) ?>, <?= e(Region::currency()) ?>" title="Country and currency">
-    <?= $rFlag($rcc) ?><span class="region-code"><?= e(Region::currency() === 'INR' ? '₹ INR' : '$ USD') ?></span><?= icon('chevron-down') ?>
+  <summary aria-label="Country and currency: <?= e(Region::name()) ?>, <?= e($rCur) ?>" title="Country and currency">
+    <?= $rFlag($rcc) ?><span class="region-code"><?= e(Pricing::symbol($rCur) === $rCur ? $rCur : Pricing::symbol($rCur) . ' ' . $rCur) ?></span><?= icon('chevron-down') ?>
   </summary>
   <div class="region-drop__panel" role="menu">
-    <p class="region-drop__head">Where are you looking from?<small>Puts jobs in your country first. Prices are in rupees for India and US dollars elsewhere, with your local amount shown.</small></p>
+    <p class="region-drop__head">Where are you looking from?<small>Puts jobs in your country first and shows prices and salaries in your currency. Payments are charged in rupees in India and US dollars elsewhere.</small></p>
     <div class="region-drop__list">
       <?php foreach (Region::choices($rWithJobs) as $cc => $name): ?>
         <a role="menuitemradio" aria-checked="<?= $cc === $rcc ? 'true' : 'false' ?>" class="<?= $cc === $rcc ? 'is-on' : '' ?>" rel="nofollow" href="<?= e(url('region', ['cc' => $cc, 'back' => $rBack])) ?>" data-region="<?= e($cc) ?>">
-          <?= $rFlag($cc) ?><span><?= e($name) ?></span><small><?= $cc === 'IN' ? '₹' : '$' ?></small>
+          <?= $rFlag($cc) ?><span><?= e($name) ?></span><small><?= e(Pricing::symbol(Region::displayCurrency($cc))) ?></small>
         </a>
       <?php endforeach; ?>
     </div>

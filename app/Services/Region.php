@@ -66,6 +66,12 @@ final class Region
         return self::isIndia() ? 'INR' : 'USD';
     }
 
+    /** The visitor's own currency for showing amounts (£ in the UK, € in Germany, ₹ in India); US dollars where there is none. Payments still use currency(). */
+    public static function displayCurrency(?string $cc = null): string
+    {
+        return Pricing::localCurrency($cc ?? self::country()) ?? 'USD';
+    }
+
     public static function name(?string $cc = null): string
     {
         $cc ??= self::country();
