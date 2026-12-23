@@ -25,11 +25,11 @@ final class Nav
         try {
             $v = JobQuery::VISIBLE;
             $d['cities'] = DB::all("SELECT j.city_slug slug, MAX(j.city) name, COUNT(*) n FROM jobs j WHERE {$v} AND j.city_slug IS NOT NULL GROUP BY j.city_slug ORDER BY n DESC LIMIT 14");
-            // Indian cities first (primary market), then the rest of the world.
-            $d['cities'] = DB::all("SELECT j.city_slug slug, MAX(j.city) name, COUNT(*) n, MAX(j.country_code = 'IN') india FROM jobs j WHERE {$v} AND j.city_slug IS NOT NULL GROUP BY j.city_slug ORDER BY india DESC, n DESC LIMIT 18");
+            // Busiest cities anywhere.
+            $d['cities'] = DB::all("SELECT j.city_slug slug, MAX(j.city) name, COUNT(*) n FROM jobs j WHERE {$v} AND j.city_slug IS NOT NULL GROUP BY j.city_slug ORDER BY n DESC LIMIT 18");
             $d['categories'] = array_values(array_filter(JobQuery::categoryCounts(), static fn ($c) => (int) $c['n'] > 0));
             // For visitors outside India: countries and cities with live jobs abroad.
-            $d['countries'] = DB::all("SELECT c.code, c.slug, c.name, COUNT(*) n FROM jobs j JOIN countries c ON c.code = j.country_code WHERE {$v} AND j.country_code <> 'IN' GROUP BY c.code ORDER BY n DESC, c.name LIMIT 40");
+            $d['countries'] = DB::all("SELECT c.code, c.slug, c.name, COUNT(*) n FROM jobs j JOIN countries c ON c.code = j.country_code WHERE {$v} GROUP BY c.code ORDER BY n DESC, c.name LIMIT 40");
             $d['intl_cities'] = DB::all("SELECT j.city_slug slug, MAX(j.city) name, MAX(j.country_code) cc, COUNT(*) n FROM jobs j WHERE {$v} AND j.city_slug IS NOT NULL AND j.country_code <> 'IN' GROUP BY j.city_slug ORDER BY n DESC LIMIT 14");
         } catch (\Throwable) {
         }

@@ -29,8 +29,8 @@ final class PostController extends Controller
         $crumbs = ['Home' => url('/'), $label => null];
         $this->render('posts/index', [
             'seo' => [
-                'title' => $type === 'blog' ? 'Career Advice for NGO & Development Sector Jobs – Blog' : 'Development Sector News India – NGO & Social Sector Updates',
-                'description' => $type === 'blog' ? 'Practical career advice for the social sector: how to get an NGO job, write a CV and SOP, crack interviews and choose fellowships.' : 'Latest development sector news from India: NGOs, CSR, policy, funding announcements and organisational updates.',
+                'title' => $type === 'blog' ? 'Career Advice for NGO & Development Sector Jobs – Blog' : 'Development Sector News – NGO, UN & Social Sector Updates',
+                'description' => $type === 'blog' ? 'Practical career advice for the social sector: how to get an NGO job, write a CV and SOP, crack interviews and choose fellowships.' : 'Latest development sector news from Asia and the world: NGOs, CSR, policy, funding announcements and organisational updates.',
                 'canonical' => url($path) . ($pg->page > 1 ? '?page=' . $pg->page : ''),
                 'robots' => ($cat !== '' || $total === 0) ? Seo::NOINDEX : null,
             ],

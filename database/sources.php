@@ -487,4 +487,70 @@ $add('International Crisis Group', 'https://www.crisisgroup.org', 'recruitee', [
 $add('Forest Stewardship Council (FSC)', 'https://fsc.org', 'personio', ['company' => 'fsc', 'default_country' => 'DE'], 'https://fsc.jobs.personio.com/', 'fsc.jobs.personio.com', 'Personio job feed');
 $add('IKEA Foundation', 'https://www.ikeafoundation.org', 'personio', ['company' => 'stichting-ikea-foundation', 'default_country' => 'NL'], 'https://stichting-ikea-foundation.jobs.personio.com/', 'stichting-ikea-foundation.jobs.personio.com', 'Personio job feed');
 
+// ReliefWeb (UN OCHA) by region: one shared appname in Settings → Job sources switches them all on.
+$sources[] = [
+        'name' => 'ReliefWeb Jobs API (Asia)',
+        'organisation' => 'ReliefWeb (UN OCHA)',
+        'base_url' => 'https://reliefweb.int',
+        'careers_url' => 'https://reliefweb.int/jobs',
+        'source_type' => 'aggregator_api',
+        'method' => 'reliefweb',
+        'config' => json_encode(['countries' => ['India','Bangladesh','Nepal','Pakistan','Sri Lanka','Afghanistan','Bhutan','Maldives','Myanmar','Thailand','Cambodia','Lao People\'s Democratic Republic (the)','Viet Nam','Indonesia','Philippines','Timor-Leste','Malaysia','Mongolia','Papua New Guinea','Fiji','Kyrgyzstan','Tajikistan','Uzbekistan','Kazakhstan'], 'limit' => 100]),
+        'allowed_hosts' => 'api.reliefweb.int,reliefweb.int',
+        'terms_notes' => 'Uses the shared ReliefWeb appname (Settings → Job sources). ReliefWeb terms: attribute ReliefWeb and the original organisation; link to the original posting.',
+        'republish_permission' => 'summary_only',
+        'rate_limit_ms' => 2000,
+        'max_items' => 100,
+        'auto_publish' => 1,
+        'enabled' => 1,
+    ];
+$sources[] = [
+        'name' => 'ReliefWeb Jobs API (Africa)',
+        'organisation' => 'ReliefWeb (UN OCHA)',
+        'base_url' => 'https://reliefweb.int',
+        'careers_url' => 'https://reliefweb.int/jobs',
+        'source_type' => 'aggregator_api',
+        'method' => 'reliefweb',
+        'config' => json_encode(['countries' => ['Kenya','Uganda','Ethiopia','Somalia','South Sudan','Sudan','Nigeria','Democratic Republic of the Congo','Tanzania (United Republic of)','Rwanda','Burundi','Mozambique','Malawi','Zambia','Zimbabwe','Ghana','Senegal','Mali','Niger','Burkina Faso','Chad','Cameroon','Central African Republic','Madagascar','South Africa'], 'limit' => 100]),
+        'allowed_hosts' => 'api.reliefweb.int,reliefweb.int',
+        'terms_notes' => 'Uses the shared ReliefWeb appname (Settings → Job sources). ReliefWeb terms: attribute ReliefWeb and the original organisation; link to the original posting.',
+        'republish_permission' => 'summary_only',
+        'rate_limit_ms' => 2000,
+        'max_items' => 100,
+        'auto_publish' => 1,
+        'enabled' => 1,
+    ];
+$sources[] = [
+        'name' => 'ReliefWeb Jobs API (Middle East)',
+        'organisation' => 'ReliefWeb (UN OCHA)',
+        'base_url' => 'https://reliefweb.int',
+        'careers_url' => 'https://reliefweb.int/jobs',
+        'source_type' => 'aggregator_api',
+        'method' => 'reliefweb',
+        'config' => json_encode(['countries' => ['Jordan','Lebanon','Syrian Arab Republic','Iraq','Yemen','occupied Palestinian territory','Türkiye','Egypt','Libya'], 'limit' => 100]),
+        'allowed_hosts' => 'api.reliefweb.int,reliefweb.int',
+        'terms_notes' => 'Uses the shared ReliefWeb appname (Settings → Job sources). ReliefWeb terms: attribute ReliefWeb and the original organisation; link to the original posting.',
+        'republish_permission' => 'summary_only',
+        'rate_limit_ms' => 2000,
+        'max_items' => 100,
+        'auto_publish' => 1,
+        'enabled' => 1,
+    ];
+$sources[] = [
+        'name' => 'ReliefWeb Jobs API (Worldwide)',
+        'organisation' => 'ReliefWeb (UN OCHA)',
+        'base_url' => 'https://reliefweb.int',
+        'careers_url' => 'https://reliefweb.int/jobs',
+        'source_type' => 'aggregator_api',
+        'method' => 'reliefweb',
+        'config' => json_encode(['limit' => 100]),
+        'allowed_hosts' => 'api.reliefweb.int,reliefweb.int',
+        'terms_notes' => 'Uses the shared ReliefWeb appname (Settings → Job sources). ReliefWeb terms: attribute ReliefWeb and the original organisation; link to the original posting.',
+        'republish_permission' => 'summary_only',
+        'rate_limit_ms' => 2000,
+        'max_items' => 100,
+        'auto_publish' => 1,
+        'enabled' => 1,
+    ];
+
 return $sources;

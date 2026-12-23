@@ -14,8 +14,8 @@ $formats = [
     <div class="hero-grid" style="margin-top:20px">
       <div>
         <span class="eyebrow"><span class="dot"></span>Advertise with us</span>
-        <h1>Reach India's <span class="hl">social sector</span>, where it looks for opportunities</h1>
-        <p class="lead">Promote your event, webinar, fellowship, course, job or service to NGO staff, CSR teams, researchers, students and development professionals across India.</p>
+        <h1>Reach the <span class="hl">social sector</span>, where it looks for opportunities</h1>
+        <p class="lead">Promote your event, webinar, fellowship, course, job or service to NGO staff, CSR teams, researchers, students and development professionals across Asia and worldwide.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
           <a class="btn btn--primary btn--lg" href="#enquire"><?= icon('mail') ?> Get a quote</a>
           <a class="btn btn--ghost btn--lg" href="<?= e(url('services')) ?>">Recruitment services</a>

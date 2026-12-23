@@ -3,7 +3,7 @@
   <div class="container">
     <?php partial('partials/crumbs', ['crumbs' => $crumbs]); ?>
     <h1><?= e(App\Services\Seo::h1($type === 'blog' ? 'Career Advice for the Social Sector' : 'Development Sector News')) ?></h1>
-    <p><?= $type === 'blog' ? 'How to get an NGO job, write a winning CV and SOP, crack interviews and grow your impact career.' : 'NGO, CSR, policy and funding news from India\'s development sector.' ?></p>
+    <p><?= $type === 'blog' ? 'How to get an NGO job, write a winning CV and SOP, crack interviews and grow your impact career.' : 'NGO, UN, policy and funding news from Asia and the global development sector.' ?></p>
   </div>
 </section>
 <section class="section">

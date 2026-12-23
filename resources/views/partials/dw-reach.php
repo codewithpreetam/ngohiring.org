@@ -9,11 +9,11 @@ $stats = [
     ['5,00,000+', 'social sector professionals across our network'],
     ['3,00,000+', 'active job seekers in our database'],
     ['1M+', 'impressions a month across all our platforms'],
-    ['70,000+', 'LinkedIn community members'],
+    ['1,00,000+', 'LinkedIn community members'],
     ['100+', 'organisations supported'],
     ['20+', 'podcasts recorded in 2026 with development sector leaders'],
     ['10+', 'institutional and campus partnerships'],
-    ['Pan-India', 'talent network'],
+    ['Global', 'talent network, Asia first'],
 ];
 $points = [
     ['We know the sector', 'We understand programme, field and leadership roles in development work.'],
@@ -28,7 +28,7 @@ $hid = $compact ? 'reach-title-home' : 'reach-title';
     <div class="reach__head">
       <div>
         <span class="reach__kicker"><i aria-hidden="true"></i>Why Development Wala</span>
-        <h2 id="<?= $hid ?>">India’s largest social sector community, <em>built for hiring.</em></h2>
+        <h2 id="<?= $hid ?>">Our network: a social sector community <em>built for hiring.</em></h2>
       </div>
       <p class="reach__lead">NGO Hiring works with Development Wala. Every opportunity posted on either site reaches this whole community.</p>
     </div>

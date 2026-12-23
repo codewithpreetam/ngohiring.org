@@ -74,6 +74,10 @@ final class Landings
                 $add('jobs-in-' . $l['slug'], 'NGO jobs in ' . $l['name'], $kind, false, $n, $m, null, $l['slug']);
             }
         }
+        foreach (JobQuery::REGIONS as $slug => [$label]) {
+            [$n, $m] = $stats(['world_region' => $slug]);
+            $add('jobs-in-' . $slug, 'NGO jobs in ' . $label, 'region', false, $n, $m, null, $slug);
+        }
         $cities = array_column($locs['cities'], 'name', 'slug');
         unset($cities['remote']);
         // Combination pages count exactly as the page does (city, state and secondary locations all match),

@@ -34,7 +34,7 @@ final class CandidateController extends Controller
         $this->render('candidates/index', [
             'seo' => [
                 'title' => 'Hire NGO & Development Sector Professionals – Candidate Spotlight',
-                'description' => 'Browse spotlighted job seekers for NGO, CSR, M&E, programme, research and fundraising roles across India. Sign in to view CVs and contact candidates directly.',
+                'description' => 'Browse spotlighted job seekers for NGO, CSR, M&E, programme, research and fundraising roles across Asia and worldwide. Sign in to view CVs and contact candidates directly.',
                 'canonical' => url('candidates'),
                 'robots' => $filtered ? 'noindex,follow' : 'index,follow',
             ],

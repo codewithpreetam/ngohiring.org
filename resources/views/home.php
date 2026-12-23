@@ -24,23 +24,25 @@ $topmate = (string) setting('founder_topmate_url', 'https://topmate.io/kr_preeta
 $inIndia = App\Services\Region::isIndia();
 $navF = App\Services\Nav::footer();
 $intlCountries = $navF['countries'] ?? [];
+$asia = array_flip(App\Services\JobQuery::regionCodes('asia'));
+usort($intlCountries, static fn ($a, $b) => [isset($asia[$b['code']]), (int) $b['n']] <=> [isset($asia[$a['code']]), (int) $a['n']]);
 $myCountry = null;
 if (!$inIndia) {
     foreach ($intlCountries as $ic) if ($ic['code'] === App\Services\Region::country()) $myCountry = $ic;
     $intlN = array_sum(array_map(static fn ($c) => (int) $c['n'], $intlCountries));
     $popular = [['Remote', url('remote-ngo-jobs'), true]];
     if ($myCountry) $popular[] = [e($myCountry['name']), url('jobs-in-' . $myCountry['slug']), true];
+    $popular[] = ['Asia', url('jobs-in-asia'), true];
     if ($intlN > 0) $popular[] = ['International development', url('international-development-jobs'), true];
     foreach ($intlCountries as $ic) { if (count($popular) >= 6) break; if ($myCountry && $ic['code'] === $myCountry['code']) continue; $popular[] = [e($ic['name']), url('jobs-in-' . $ic['slug']), true]; }
     foreach ([['Public Health', 'public-health-jobs', 'public-health'], ['M&amp;E', 'monitoring-evaluation-jobs', 'monitoring-evaluation']] as [$pl, $pu, $pc]) if (App\Services\Nav::has('cat', $pc)) $popular[] = [$pl, url($pu), true];
-    $popular[] = ['India', url('jobs-in-india'), true];
 }
 ?>
 <section class="hero hero--home">
   <div class="container hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span><?= $stats['jobs'] > 0 ? number_format($stats['jobs']) . ' live jobs' : 'New opportunities' ?><?= !empty($stats['week']) ? ' · <a href="' . e(url('jobs', ['posted' => 7])) . '">' . number_format($stats['week']) . ' new this week</a>' : '' ?><span class="eyebrow__more"> · updated twice daily</span></span>
-      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO jobs in India &amp; <span class="hl">worldwide<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
+      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO &amp; development jobs across Asia &amp; <span class="hl">the world<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
       <p class="lead">Jobs, fellowships and grants from NGOs, foundations, CSR teams and UN agencies, in one place. Every listing links to the organisation's own site.</p>
       <form class="search-box" action="<?= e(url('jobs')) ?>" method="get" role="search" data-search>
         <div class="search-field">
@@ -160,7 +162,10 @@ if (!$inIndia) {
         <span class="kicker">Jobs near you</span>
         <?php if (!$inIndia): ?>
         <h2>Social sector jobs by country</h2>
-        <p class="muted">International NGOs, foundations and development organisations hiring across Africa, Asia, Europe and the Americas — plus remote roles you can do from anywhere.</p>
+        <p class="muted">NGOs, UN agencies, foundations and development organisations hiring across Asia, Africa, the Middle East, Europe and the Americas, plus remote roles you can do from anywhere.</p>
+        <div class="loc-cloud" style="margin-top:14px">
+          <?php foreach (App\Services\JobQuery::REGIONS as $rs => [$rl]): if (in_array($rs, ['south-asia', 'asia-pacific', 'north-america'], true)) continue; ?><a class="loc-pill loc-pill--region" href="<?= e(url('jobs-in-' . $rs)) ?>"><?= icon('globe') ?><?= e(ucfirst(preg_replace('/^the /', '', $rl))) ?></a><?php endforeach; ?>
+        </div>
         <div class="loc-cloud" style="margin-top:20px">
           <a class="loc-pill" href="<?= e(url('remote-ngo-jobs')) ?>"><?= icon('home') ?>Remote<?php if (App\Services\Nav::counts()['jobs']['remote'] ?? 0): ?> <small><?= (int) App\Services\Nav::counts()['jobs']['remote'] ?></small><?php endif; ?></a>
           <?php if ($myCountry): ?><a class="loc-pill" href="<?= e(url('jobs-in-' . $myCountry['slug'])) ?>"><?= icon('flag') ?><?= e($myCountry['name']) ?> <small><?= (int) $myCountry['n'] ?></small></a><?php endif; ?>
@@ -170,7 +175,6 @@ if (!$inIndia) {
           <?php foreach (array_slice($navF['intl_cities'] ?? [], 0, 6) as $c): ?>
             <a class="loc-pill" href="<?= e(url('jobs-in-' . $c['slug'])) ?>"><?= icon('pin') ?><?= e($c['name']) ?> <small><?= (int) $c['n'] ?></small></a>
           <?php endforeach; ?>
-          <a class="loc-pill" href="<?= e(url('jobs-in-india')) ?>"><?= icon('flag') ?>India</a>
         </div>
         <?php else: ?>
         <h2>NGO jobs by location</h2>
@@ -354,7 +358,7 @@ if (!$inIndia) {
 
 <section class="section">
   <div class="container" style="max-width:900px">
-    <div class="center" data-reveal><span class="kicker">FAQ</span><h2>NGO jobs in India — common questions</h2></div>
+    <div class="center" data-reveal><span class="kicker">FAQ</span><h2>NGO &amp; development jobs: common questions</h2></div>
     <div style="margin-top:24px"><?php partial('partials/faq', ['faq' => $faq]); ?></div>
   </div>
 </section>

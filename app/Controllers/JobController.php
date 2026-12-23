@@ -25,7 +25,7 @@ final class JobController extends Controller
         'development-sector' => ['label' => 'Development Sector', 'filters' => [], 'canonical' => 'jobs'],
         'international-development' => ['label' => 'International Development', 'filters' => ['intl' => 1],
             'h1' => 'International Development Jobs', 'title' => 'International Development Jobs – NGO & INGO Vacancies Worldwide',
-            'desc' => 'Find international development jobs{where} with NGOs, INGOs, foundations and multilateral organisations. {n} live vacancies outside India, from programme to research roles.'],
+            'desc' => 'Find international development jobs{where} with NGOs, INGOs, UN agencies, foundations and multilateral organisations. {n} live vacancies across Asia, Africa and beyond.'],
         'remote-ngo' => ['label' => 'Remote NGO', 'filters' => ['mode' => ['remote']],
             'h1' => 'Remote NGO Jobs', 'title' => 'Remote NGO Jobs – Work From Home Development Sector Jobs',
             'desc' => 'Browse remote NGO jobs{where}: {n} work-from-home roles in programmes, research, communications and fundraising with NGOs and development organisations.'],
@@ -161,7 +161,10 @@ final class JobController extends Controller
             }
         }
         $locLabel = null;
-        if ($locSlug !== null) {
+        if ($locSlug !== null && isset(JobQuery::REGIONS[$locSlug])) {
+            $locLabel = JobQuery::REGIONS[$locSlug][0];
+            $preset['world_region'] = $locSlug;
+        } elseif ($locSlug !== null) {
             $locLabel = $this->locationLabel($locSlug);
             if ($locLabel === null) {
                 abort(404);
@@ -221,14 +224,14 @@ final class JobController extends Controller
             if ($locLabel) {
                 return $catLabel . ' Jobs' . $where . ' – Latest Vacancies';
             }
-            // "in India" only when nearly all of these jobs are in India; otherwise say so honestly.
+            // "in India" only when nearly all of these jobs are in India; otherwise "Worldwide".
             $india = 0;
             $all = 0;
             foreach ($facets['country'] ?? [] as $c) {
                 $all += (int) $c['n'];
                 $india += $c['k'] === 'IN' ? (int) $c['n'] : 0;
             }
-            $scope = $all === 0 || $india / $all >= 0.8 ? 'in India' : 'in India & Worldwide';
+            $scope = $all > 0 && $india / $all >= 0.9 ? 'in India' : 'Worldwide';
             $t = $catLabel . ' Jobs ' . $scope;
             return mb_strlen($t) <= 42 ? $t . ' – NGO Vacancies' : $t;
         }
@@ -344,7 +347,7 @@ final class JobController extends Controller
         $this->render('jobs/index', [
             'seo' => [
                 'title' => $title . ($pg->page > 1 ? ' – Page ' . $pg->page : ''),
-                'description' => $ctx['description'] ?? ('Browse ' . ($total ?: '') . ' NGO jobs, social sector and development sector vacancies across India and worldwide. Filter by location, cause area, experience, salary and remote work.'),
+                'description' => $ctx['description'] ?? ('Browse ' . ($total ?: '') . ' NGO jobs, social sector and development sector vacancies across Asia and worldwide. Filter by location, cause area, experience, salary and remote work.'),
                 'canonical' => $canonical,
                 'robots' => $robots,
                 'prev' => $pg->page > 1 ? $pg->url($pg->page - 1) : null,

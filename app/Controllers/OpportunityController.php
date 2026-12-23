@@ -12,9 +12,9 @@ final class OpportunityController extends Controller
     private const VIS = "status = 'published' OR (status = 'scheduled' AND publish_at <= UTC_TIMESTAMP())";
 
     private const COPY = [
-        'fellowship' => ['h1' => 'Fellowships in India & Abroad', 'title' => 'Fellowships for Social Sector & Development Professionals', 'desc' => 'Latest fellowships in India and abroad for young professionals, researchers and changemakers — government, CSR, foundation and international fellowships with eligibility and deadlines.'],
-        'scholarship' => ['h1' => 'Scholarships', 'title' => 'Scholarships for Students in India & Abroad', 'desc' => 'Find scholarships for Indian students — undergraduate, postgraduate, PhD and international scholarships with eligibility, award amount and deadlines.'],
-        'grant' => ['h1' => 'Grants & Funding Opportunities for NGOs', 'title' => 'Grants for NGOs, Calls for Proposals & CSR Funding', 'desc' => 'Open grants, calls for proposals, CSR funding and donor opportunities for NGOs, social enterprises and researchers in India.'],
+        'fellowship' => ['h1' => 'Fellowships in Asia & Worldwide', 'title' => 'Fellowships for Social Sector & Development Professionals', 'desc' => 'Latest fellowships across Asia and worldwide for young professionals, researchers and changemakers — government, CSR, foundation and international fellowships with eligibility and deadlines.'],
+        'scholarship' => ['h1' => 'Scholarships', 'title' => 'Scholarships for Students in Asia & Worldwide', 'desc' => 'Find scholarships for students from Asia and around the world — undergraduate, postgraduate, PhD and international scholarships with eligibility, award amount and deadlines.'],
+        'grant' => ['h1' => 'Grants & Funding Opportunities for NGOs', 'title' => 'Grants for NGOs, Calls for Proposals & CSR Funding', 'desc' => 'Open grants, calls for proposals, CSR funding and donor opportunities for NGOs, social enterprises and researchers in Asia and worldwide.'],
         'scheme' => ['h1' => 'Government Schemes & Development Programmes', 'title' => 'Government Schemes & Development Programmes in India', 'desc' => 'Central and state government schemes and development programmes — eligibility, benefits and how to apply, explained simply.'],
     ];
 

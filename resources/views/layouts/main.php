@@ -11,7 +11,7 @@ $nonce = e(App\Core\Security::nonce());
 $cand = App\Core\CandidateAuth::user();
 $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', '')) ? setting('ga4_measurement_id') : '';
 ?><!DOCTYPE html>
-<html lang="en-IN" data-cc="<?= e(App\Services\Region::country()) ?>" data-cc-src="<?= e(App\Services\Region::source()) ?>">
+<html lang="en" data-cc="<?= e(App\Services\Region::country()) ?>" data-cc-src="<?= e(App\Services\Region::source()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,7 +34,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
 <?php if ($m['image_alt']): ?><meta property="og:image:alt" content="<?= e($m['image_alt']) ?>"><?php endif; ?>
 <meta property="og:locale" content="en_IN">
 <meta name="geo.region" content="IN">
-<meta name="geo.placename" content="India">
+<meta name="geo.placename" content="Asia">
 <?php if ($m['published']): ?><meta property="article:published_time" content="<?= e(gmdate('c', (int) strtotime($m['published'] . ' UTC'))) ?>"><?php endif; ?>
 <?php if ($m['modified']): ?><meta property="article:modified_time" content="<?= e(gmdate('c', (int) strtotime($m['modified'] . ' UTC'))) ?>"><?php endif; ?>
 <meta name="twitter:card" content="summary_large_image">
@@ -86,7 +86,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       <details class="nav-drop">
         <summary>Opportunities <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
-          <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><a href="<?= e(url('fellowships')) ?>"><span class="nav-drop__ico"><?= icon('star') ?></span><span><strong>Fellowships</strong><span>Programmes for changemakers in India &amp; abroad</span></span></a><?php endif; ?>
+          <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><a href="<?= e(url('fellowships')) ?>"><span class="nav-drop__ico"><?= icon('star') ?></span><span><strong>Fellowships</strong><span>Programmes for changemakers worldwide</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><a href="<?= e(url('scholarships')) ?>"><span class="nav-drop__ico"><?= icon('graduation') ?></span><span><strong>Scholarships</strong><span>Funding for UG, PG &amp; PhD studies</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
@@ -220,6 +220,9 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       </div>
     </div>
     <div class="footer-seo">
+      <div><strong>Jobs by region:</strong>
+        <?php foreach (App\Services\JobQuery::REGIONS as $rs => [$rl]): ?><a href="<?= e(url('jobs-in-' . $rs)) ?>">Jobs in <?= e($rl) ?></a><?php endforeach; ?>
+      </div>
       <div><strong>NGO jobs by city:</strong>
         <?php foreach ($footer['cities'] as $c): ?><a href="<?= e(url('jobs-in-' . $c['slug'])) ?>">Jobs in <?= e($c['name']) ?></a><?php endforeach; ?>
       </div>
@@ -231,7 +234,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       <a class="dw-logo" href="https://developmentwala.org" target="_blank" rel="noopener"><img src="<?= e(url('assets/img/partners/development-wala.webp')) ?>" alt="Development Wala" width="74" height="74" loading="lazy" decoding="async"></a>
       <div class="dw-copy">
         <p class="dw-kicker">NGO Hiring is supported by <b>Development Wala</b></p>
-        <h2 class="nav-h" id="dw-title">Jobs, internships, fellowships, grants, RFPs, consultancies, scholarships, volunteering and more from NGOs, foundations, CSR teams and development organisations across India.</h2>
+        <h2 class="nav-h" id="dw-title">Jobs, internships, fellowships, grants, RFPs, consultancies, scholarships, volunteering and more from NGOs, foundations, CSR teams, UN agencies and development organisations across Asia and worldwide.</h2>
         <div class="dw-actions">
           <a class="btn btn--light btn--sm" href="https://developmentwala.org" target="_blank" rel="noopener">Explore developmentwala.org <?= icon('external') ?></a>
           <a class="btn btn--outline-light btn--sm" href="https://developmentwala.com" target="_blank" rel="noopener">NGO recruitment, documentation &amp; capacity building — developmentwala.com <?= icon('external') ?></a>
@@ -239,7 +242,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       </div>
     </section>
     <div class="footer-bottom">
-      <span>© <?= gmdate('Y') ?> <?= e($site) ?>. Built for India's social &amp; development sector.</span>
+      <span>© <?= gmdate('Y') ?> <?= e($site) ?>. Built for the global social &amp; development sector, with a focus on Asia.</span>
       <nav aria-label="Legal">
         <a href="<?= e(url('privacy-policy')) ?>">Privacy</a><a href="<?= e(url('terms')) ?>">Terms</a><a href="<?= e(url('disclaimer')) ?>">Disclaimer</a>
         <a href="<?= e(url('cookie-policy')) ?>">Cookies</a><a href="<?= e(url('refund-policy')) ?>">Refunds</a><a href="#" data-cookie-settings>Cookie settings</a>

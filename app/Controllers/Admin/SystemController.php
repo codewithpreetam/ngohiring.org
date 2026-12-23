@@ -64,6 +64,9 @@ final class SystemController extends Base
             'razorpay_key_id' => ['Razorpay Key ID (rzp_live_… or rzp_test_…)', 'text'], 'razorpay_key_secret' => ['Razorpay Key Secret (stored encrypted)', 'password'],
             'razorpay_webhook_secret' => ['Razorpay webhook secret (stored encrypted)', 'password'],
         ]],
+        'sources' => ['Job sources', [
+            'reliefweb_appname' => ['ReliefWeb appname: free, request it at apidoc.reliefweb.int (one value switches on every ReliefWeb source: Asia, Africa, worldwide)', 'text'],
+        ]],
         'accounts' => ['Job seekers & sign-in', [
             'auth_require_login_to_apply' => ['Require sign-in before “Apply” (job details stay public for Google)', 'checkbox'],
             'google_client_id' => ['Google OAuth Client ID (…apps.googleusercontent.com)', 'text'],

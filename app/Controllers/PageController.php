@@ -46,11 +46,11 @@ final class PageController extends Controller
     {
         $crumbs = ['Home' => url('/'), 'Recruitment services for NGOs' => null];
         $this->render('pages/services', [
-            'seo' => ['title' => 'NGO Recruitment Services in India – Hiring for NGOs', 'description' => 'NGO recruitment agency for India: end-to-end hiring, headhunting, field and leadership recruitment for NGOs, foundations, CSR teams and social enterprises. Shortlists in 2–3 weeks.', 'canonical' => url('services')],
+            'seo' => ['title' => 'NGO Recruitment Services – Hiring for NGOs in Asia & Beyond', 'description' => 'NGO recruitment across Asia and beyond: end-to-end hiring, headhunting, field and leadership recruitment for NGOs, foundations, CSR teams and social enterprises. Shortlists in 2–3 weeks.', 'canonical' => url('services')],
             'ld' => [Seo::breadcrumbLd($crumbs), [
                 '@context' => 'https://schema.org', '@type' => 'Service', 'name' => 'Recruitment services for NGOs and social sector organisations', 'serviceType' => 'NGO recruitment and executive search',
-                'description' => 'End-to-end recruitment, headhunting, field hiring, consultant sourcing and featured job listings for NGOs, foundations, CSR teams and development organisations in India.',
-                'provider' => ['@type' => 'Organization', 'name' => setting('site_name', 'NGO Hiring'), 'url' => base_url()], 'areaServed' => ['@type' => 'Country', 'name' => 'India'],
+                'description' => 'End-to-end recruitment, headhunting, field hiring, consultant sourcing and featured job listings for NGOs, foundations, CSR teams and development organisations in Asia and worldwide.',
+                'provider' => ['@type' => 'Organization', 'name' => setting('site_name', 'NGO Hiring'), 'url' => base_url()], 'areaServed' => [['@type' => 'Place', 'name' => 'Asia'], ['@type' => 'Place', 'name' => 'Worldwide']],
                 'audience' => ['@type' => 'BusinessAudience', 'audienceType' => 'NGOs, foundations, CSR teams, social enterprises'],
             ], Seo::faqLd(self::SERVICES_FAQ)],
             'crumbs' => $crumbs, 'services' => self::SERVICES, 'faq' => self::SERVICES_FAQ,
@@ -89,7 +89,7 @@ final class PageController extends Controller
         ['What recruitment services do you offer NGOs?', 'We offer end-to-end recruitment, headhunting for senior and leadership roles, field and volume hiring, consultant sourcing, fellowship and campus hiring, featured job listings and employer branding for NGOs and social sector organisations across India.'],
         ['How long does it take to fill a role?', 'Most mid-level roles receive a screened shortlist in two to three weeks. Leadership searches usually take four to eight weeks, and field hiring in batches can be faster when the requirement is clear.'],
         ['How much do your recruitment services cost?', 'It depends on the service. A featured listing has a fixed price, while search and full recruitment are charged as a fixed fee or a percentage of the annual salary. You receive a written quote before any work starts, and we keep fees realistic for non-profit budgets.'],
-        ['Do you hire for locations outside metro cities?', 'Yes. We regularly hire for district and block-level roles across India and screen candidates in local languages where the role needs it.'],
+        ['Do you hire for locations outside metro cities?', 'Yes. We regularly hire for district and field-level roles across India and other Asian countries and screen candidates in local languages where the role needs it.'],
         ['Can you help with job descriptions and HR policies?', 'Yes. With our partner Development Wala we help with job descriptions, salary benchmarking, HR policies, appraisal formats and interview-panel training.'],
         ['Do candidates pay anything?', 'Never. Candidates do not pay to apply or to be considered for any role we recruit for. Our fees are paid only by the hiring organisation.'],
         ['Can we post a job ourselves?', 'Yes. Share the job description through the enquiry form or by email and we will publish it, usually within one working day. Featured listings appear at the top of search results and in our newsletter.'],
@@ -123,7 +123,7 @@ final class PageController extends Controller
     }
 
     public const AD_FAQ = [
-        ['Who sees ads on NGO Hiring?', 'Development professionals, NGO staff, CSR teams, students and fellows from across India who visit us to find jobs, internships, fellowships and grants.'],
+        ['Who sees ads on NGO Hiring?', 'Development professionals, NGO staff, CSR teams, students and fellows from across Asia and around the world who visit us to find jobs, internships, fellowships and grants.'],
         ['What can I promote?', 'Events, webinars, conferences, trainings, courses, fellowships, calls for proposals, jobs, products and services that are relevant to the social sector. We review every promotion before it goes live.'],
         ['What formats are available?', 'A site-wide announcement strip at the top of every page, an inline promotion strip inside job lists and articles, a sidebar card on job pages and a newsletter mention. You can target all pages or specific sections, desktop or mobile.'],
         ['How much does it cost?', 'Pricing depends on the format, pages and duration. Send us the details using the form and we will reply with options within one working day.'],
@@ -138,7 +138,7 @@ final class PageController extends Controller
         }
         $crumbs = ['Home' => url('/'), 'Advertise with us' => null];
         $this->render('pages/advertise', [
-            'seo' => ['title' => 'Advertise to NGO & Development Sector Professionals in India', 'description' => 'Promote your event, fellowship, course, job or service to India\'s NGO, CSR and development community with announcement strips, inline promotions and newsletter mentions.', 'canonical' => url('advertise')],
+            'seo' => ['title' => 'Advertise to NGO & Development Professionals in Asia & Worldwide', 'description' => 'Promote your event, fellowship, course, job or service to the NGO, UN, CSR and development community across Asia and worldwide with announcement strips, inline promotions and newsletter mentions.', 'canonical' => url('advertise')],
             'ld' => [Seo::breadcrumbLd($crumbs), Seo::faqLd(self::AD_FAQ)],
             'crumbs' => $crumbs, 'faq' => self::AD_FAQ,
         ], 'page', 3600);

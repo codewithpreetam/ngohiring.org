@@ -4,7 +4,7 @@
     <div style="max-width:760px;margin-top:18px">
       <span class="eyebrow"><span class="dot"></span>For NGOs, CSR teams &amp; recruiters</span>
       <h1>Candidate <span class="hl">Spotlight</span></h1>
-      <p class="lead">Meet job seekers ready for programme, M&amp;E, research, CSR, fundraising and field roles across India. <?= $viewer ? 'Open any profile to view the CV and contact details.' : 'Sign in free to view CVs and contact candidates directly.' ?></p>
+      <p class="lead">Meet job seekers ready for programme, M&amp;E, research, CSR, fundraising and field roles across Asia and worldwide. <?= $viewer ? 'Open any profile to view the CV and contact details.' : 'Sign in free to view CVs and contact candidates directly.' ?></p>
     </div>
     <form class="cand-filter" method="get" action="<?= e(url('candidates')) ?>" role="search">
       <input class="input" name="q" value="<?= e($f['q']) ?>" placeholder="Role, skill or name" aria-label="Role, skill or name">

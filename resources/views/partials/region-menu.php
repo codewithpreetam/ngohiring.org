@@ -18,7 +18,7 @@ $rFlag = static function (string $cc, int $w = 20): string {
     <?= $rFlag($rcc) ?><span class="region-code"><?= e(Region::currency() === 'INR' ? '₹ INR' : '$ USD') ?></span><?= icon('chevron-down') ?>
   </summary>
   <div class="region-drop__panel" role="menu">
-    <p class="region-drop__head">Where are you looking from?<small>India shows prices and salaries in rupees; everywhere else in US dollars.</small></p>
+    <p class="region-drop__head">Where are you looking from?<small>Puts jobs in your country first. Prices are in rupees for India and US dollars elsewhere, with your local amount shown.</small></p>
     <div class="region-drop__list">
       <?php foreach (Region::choices($rWithJobs) as $cc => $name): ?>
         <a role="menuitemradio" aria-checked="<?= $cc === $rcc ? 'true' : 'false' ?>" class="<?= $cc === $rcc ? 'is-on' : '' ?>" rel="nofollow" href="<?= e(url('region', ['cc' => $cc, 'back' => $rBack])) ?>" data-region="<?= e($cc) ?>">

@@ -6,11 +6,10 @@ namespace App\Services;
 use App\Data\Geo;
 
 /**
- * Visitor's country: India sees the site in rupees with Indian context, everyone else in US dollars
- * with an international view. Chosen with the flag menu (cookie), else from a CDN country header
- * (Cloudflare and similar), else India; on a first visit the browser's time zone corrects it
- * (public/assets/js/app.js). Search engine crawlers always get the default (India) version, so the
- * indexed page never depends on where a crawler happens to run.
+ * Visitor's country. The site is international (Asia first): the default is "Worldwide" in US dollars.
+ * Chosen with the flag menu (cookie), else from a CDN country header (Cloudflare and similar), else Worldwide;
+ * on a first visit the browser's time zone corrects it (public/assets/js/app.js). India sees rupees. Search
+ * engine crawlers always get the Worldwide version, so the indexed page never depends on where a crawler runs.
  */
 final class Region
 {
@@ -18,7 +17,7 @@ final class Region
     public const WORLD = 'XX';
     private const HEADERS = ['HTTP_CF_IPCOUNTRY', 'HTTP_X_COUNTRY_CODE', 'HTTP_X_GEO_COUNTRY', 'HTTP_CLOUDFRONT_VIEWER_COUNTRY', 'GEOIP_COUNTRY_CODE', 'HTTP_X_APPENGINE_COUNTRY'];
     /** Shown first in the menu (common international audiences), after India and Worldwide. */
-    private const POPULAR = ['US', 'GB', 'CA', 'AU', 'KE', 'NG', 'ZA', 'UG', 'RW', 'ET', 'GH', 'NP', 'BD', 'LK', 'PK', 'AE', 'SG', 'PH', 'ID', 'DE', 'FR', 'NL', 'CH', 'BE'];
+    private const POPULAR = ['BD', 'NP', 'LK', 'PK', 'AF', 'BT', 'MV', 'ID', 'PH', 'TH', 'VN', 'MM', 'KH', 'MY', 'SG', 'TL', 'JP', 'CN', 'AE', 'US', 'GB', 'CA', 'AU', 'KE', 'NG', 'ZA', 'UG', 'RW', 'ET', 'GH', 'DE', 'FR', 'NL', 'CH', 'BE'];
 
     private static ?string $cc = null;
     private static string $source = 'default';
@@ -36,7 +35,7 @@ final class Region
         }
         if (self::isBot()) {
             self::$source = 'bot';
-            return self::$cc = 'IN';
+            return self::$cc = self::WORLD;
         }
         foreach (self::HEADERS as $h) {
             $v = strtoupper(trim((string) ($_SERVER[$h] ?? '')));
@@ -46,7 +45,7 @@ final class Region
             }
         }
         self::$source = 'default';
-        return self::$cc = 'IN';
+        return self::$cc = self::WORLD;
     }
 
     /** Where the country came from: cookie, header, bot or default. */
@@ -87,7 +86,7 @@ final class Region
     /** Menu entries: India, Worldwide, popular countries, then every other country with live jobs. @return array<string,string> code => name */
     public static function choices(array $withJobs = []): array
     {
-        $out = ['IN' => 'India', self::WORLD => 'Worldwide'];
+        $out = [self::WORLD => 'Worldwide', 'IN' => 'India'];
         foreach (array_merge(self::POPULAR, $withJobs) as $cc) {
             if (isset(Geo::COUNTRIES[$cc]) && !isset($out[$cc])) {
                 $out[$cc] = Geo::COUNTRIES[$cc][0];

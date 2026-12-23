@@ -4,7 +4,7 @@ $linkedin = (string) setting('founder_linkedin_url', '');
 $founder = (string) setting('founder_name', 'Kumar Preetam Puri');
 $items = [
     ['file', 'CV / Resume review', 'Detailed, line-by-line feedback to make your CV shortlist-ready for NGO, CSR, research and international development roles.', 'cv_review'],
-    ['pen', 'SOP & essay guidance', 'Structure, storytelling and edits for statements of purpose — fellowships, scholarships and master\'s programmes in India and abroad.', 'sop'],
+    ['pen', 'SOP & essay guidance', 'Structure, storytelling and edits for statements of purpose — fellowships, scholarships and master\'s programmes worldwide.', 'sop'],
     ['users', '1:1 Mentorship', 'Ongoing mentorship to grow from fresher to programme manager — skills, networking and career moves.', 'mentorship'],
     ['compass', 'Career guidance call', 'Confused between M&E, research, CSR, policy or a master\'s? Get a clear, honest roadmap in one call.', 'career_guidance'],
     ['mic', 'Interview preparation', 'Mock interviews with sector-specific questions, case discussions and personalised feedback.', 'interview_prep'],

@@ -9,7 +9,7 @@ $gIcon = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><pa
     <div class="auth-side">
       <span class="eyebrow"><span class="dot"></span>Free for job seekers</span>
       <h1><?= $isReg ? 'Create your free account' : 'Welcome back' ?></h1>
-      <p class="lead"><?= $isReg ? 'One account to apply, save and track NGO and development sector jobs across India.' : 'Sign in to apply for jobs, see your saved jobs and get suggestions that match your profile.' ?></p>
+      <p class="lead"><?= $isReg ? 'One account to apply, save and track NGO and development sector jobs across Asia and worldwide.' : 'Sign in to apply for jobs, see your saved jobs and get suggestions that match your profile.' ?></p>
       <ul class="ticks">
         <li>Apply to jobs from NGOs, foundations and CSR teams</li>
         <li>Bookmarks that follow you across devices</li>

@@ -44,7 +44,7 @@ $phone = preg_replace('/\D+/', '', (string) setting('contact_phone', ''));
             <span class="wa-day">Today</span>
             <div class="wa-msg wa-msg--hero">
               <div class="wa-msg__art"><b>New roles</b><small>on the job board</small></div>
-              <p>Programme, M&amp;E, finance and field roles from NGOs across India. Apply on NGOHiring.org.</p><time>9:30</time>
+              <p>Programme, M&amp;E, finance and field roles from NGOs and UN agencies across Asia and worldwide. Apply on NGOHiring.org.</p><time>9:30</time>
             </div>
             <div class="wa-msg"><b>Fellowships &amp; internships</b><p>Deadlines closing soon. Check eligibility and apply early.</p><time>12:05</time></div>
             <div class="wa-msg"><b>New on the blog</b><p>Practical guidance for your next step in the social sector.</p><time>16:40</time></div>

@@ -7,8 +7,10 @@ use App\Core\Http;
 use App\Services\Scraper\LocationParser;
 
 /**
- * ReliefWeb Jobs API v2 (requires an approved appname).
- * config: { "appname": "ngohiring-xxxx", "countries": ["India"], "limit": 50 }
+ * ReliefWeb Jobs API v2 (UN OCHA): the largest open feed of NGO, UN and INGO jobs, strong in Asia and Africa.
+ * Needs a free approved appname: set it once in Settings → Job sources (reliefweb_appname); a source's own
+ * config "appname" overrides it.
+ * config: { "countries": ["Bangladesh", "Nepal"], "limit": 100 }  (no countries = worldwide)
  */
 final class ReliefWebAdapter implements AdapterInterface
 {
@@ -25,12 +27,13 @@ final class ReliefWebAdapter implements AdapterInterface
     public function fetch(array $source, Http $http, callable $log, int $limit): \Generator
     {
         $cfg = $source['cfg'];
-        $app = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($cfg['appname'] ?? ''));
+        $app = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) (($cfg['appname'] ?? '') ?: setting('reliefweb_appname', '')));
         if ($app === '') {
-            throw new \RuntimeException('ReliefWeb appname not configured (request one at apidoc.reliefweb.int)');
+            $log('warning', 'ReliefWeb appname not set yet (Settings → Job sources). Skipped.');
+            return;
         }
         $body = [
-            'limit' => min($limit, (int) ($cfg['limit'] ?? 50), 100),
+            'limit' => min($limit, (int) ($cfg['limit'] ?? 100), 200),
             'profile' => 'full',
             'sort' => ['date.created:desc'],
         ];

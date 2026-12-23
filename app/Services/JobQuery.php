@@ -26,24 +26,55 @@ final class JobQuery
     private string $preferExpr = '';
     private ?string $prefCc = null;
 
-    /** Put the visitor's own country first, then remote and international jobs (no filtering: every job stays listed). */
+    /**
+     * Put the visitor's own country first, then the rest of their region (South Asia, Africa…) and remote jobs.
+     * No filtering: every job stays listed. Worldwide visitors get plain newest-first.
+     */
     public function preferCountry(string $cc): self
     {
-        if ($cc === 'IN') {
+        if ($cc === Region::WORLD || !preg_match('/^[A-Z]{2}$/', $cc)) {
             return $this;
         }
-        if ($cc !== Region::WORLD && preg_match('/^[A-Z]{2}$/', $cc)) {
-            $this->preferExpr = "(j.country_code = :prefcc) DESC, ";
-            $this->prefCc = $cc;
+        $this->preferExpr = "(j.country_code = :prefcc) DESC, ";
+        $this->prefCc = $cc;
+        $codes = self::regionCodes(\App\Data\Geo::COUNTRIES[$cc][1] ?? '');
+        if ($codes) {
+            $this->preferExpr .= "(j.work_mode = 'remote' OR j.country_code IN ('" . implode("','", $codes) . "')) DESC, ";
         }
-        $this->preferExpr .= "(j.work_mode = 'remote' OR (j.country_code IS NOT NULL AND j.country_code <> 'IN')) DESC, ";
         return $this;
     }
 
     /** Same, for the current visitor. */
     public function forVisitor(): self
     {
-        return Region::isIndia() ? $this : $this->preferCountry(Region::country());
+        return $this->preferCountry(Region::country());
+    }
+
+    /**
+     * Region pages (/jobs-in-asia …): slug => [label, Geo regions]. India and South Asia count as Asia.
+     */
+    public const REGIONS = [
+        'asia' => ['Asia', ['India', 'South Asia', 'Asia-Pacific']],
+        'south-asia' => ['South Asia', ['India', 'South Asia']],
+        'asia-pacific' => ['Asia-Pacific', ['Asia-Pacific']],
+        'africa' => ['Africa', ['Africa']],
+        'middle-east' => ['the Middle East', ['Middle East']],
+        'europe' => ['Europe', ['Europe']],
+        'latin-america' => ['Latin America', ['Latin America']],
+        'north-america' => ['North America', ['North America']],
+    ];
+
+    /** Country codes in one Geo region, or in a region page's set of regions. @return string[] */
+    public static function regionCodes(string $region): array
+    {
+        $regions = isset(self::REGIONS[$region]) ? self::REGIONS[$region][1] : [$region === 'India' ? 'South Asia' : $region, $region === 'South Asia' ? 'India' : $region];
+        $out = [];
+        foreach (\App\Data\Geo::COUNTRIES as $code => [, $r]) {
+            if (in_array($r, $regions, true)) {
+                $out[] = $code;
+            }
+        }
+        return $out;
     }
 
     /** Read filters from an array (usually $_GET merged with landing-page presets). */
@@ -56,6 +87,10 @@ final class JobQuery
         }
         if (!empty($f['location'])) {
             $q->location((string) $f['location']);
+        }
+        if (!empty($f['world_region']) && isset(self::REGIONS[$f['world_region']])) {
+            $codes = self::regionCodes((string) $f['world_region']);
+            $q->where[] = "j.country_code IN ('" . implode("','", array_map(static fn ($c) => preg_replace('/[^A-Z]/', '', $c), $codes)) . "')";
         }
         $cats = array_filter((array) ($f['category'] ?? []));
         if ($cats) {

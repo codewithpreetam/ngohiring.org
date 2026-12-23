@@ -21,7 +21,7 @@
   }, true);
 
   /* Country & currency. On a first visit (no choice saved and no country from the host), the browser's time zone
-     and language decide: India shows rupees, everywhere else US dollars. Crawlers are left on the default India view. */
+     and language decide: India shows rupees, everywhere else US dollars. Crawlers are left on the default Worldwide view. */
   (function () {
     var html = d.documentElement;
     if (html.getAttribute('data-cc-src') !== 'default' || /(^|;\s*)ngoh_cc=/.test(d.cookie) || navigator.webdriver) return;
@@ -33,7 +33,9 @@
       var byTz = { 'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Africa/Nairobi': 'KE', 'Africa/Lagos': 'NG', 'Africa/Johannesburg': 'ZA', 'Africa/Kampala': 'UG',
         'Africa/Kigali': 'RW', 'Africa/Addis_Ababa': 'ET', 'Africa/Accra': 'GH', 'Africa/Dar_es_Salaam': 'TZ', 'Africa/Lusaka': 'ZM', 'Africa/Blantyre': 'MW', 'Africa/Maputo': 'MZ',
         'Asia/Kathmandu': 'NP', 'Asia/Katmandu': 'NP', 'Asia/Dhaka': 'BD', 'Asia/Colombo': 'LK', 'Asia/Karachi': 'PK', 'Asia/Thimphu': 'BT', 'Asia/Kabul': 'AF', 'Asia/Dubai': 'AE',
-        'Asia/Singapore': 'SG', 'Asia/Manila': 'PH', 'Asia/Jakarta': 'ID', 'Asia/Bangkok': 'TH', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Amsterdam': 'NL',
+        'Asia/Singapore': 'SG', 'Asia/Manila': 'PH', 'Asia/Jakarta': 'ID', 'Asia/Bangkok': 'TH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Saigon': 'VN', 'Asia/Yangon': 'MM', 'Asia/Rangoon': 'MM',
+        'Asia/Phnom_Penh': 'KH', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Dili': 'TL', 'Asia/Tokyo': 'JP', 'Asia/Shanghai': 'CN', 'Asia/Hong_Kong': 'HK', 'Asia/Seoul': 'KR', 'Asia/Vientiane': 'LA',
+        'Asia/Ulaanbaatar': 'MN', 'Asia/Tashkent': 'UZ', 'Asia/Almaty': 'KZ', 'Asia/Bishkek': 'KG', 'Asia/Dushanbe': 'TJ', 'Indian/Maldives': 'MV', 'Asia/Riyadh': 'SA', 'Asia/Amman': 'JO', 'Asia/Beirut': 'LB', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Amsterdam': 'NL',
         'Europe/Zurich': 'CH', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK',
         'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Pacific/Auckland': 'NZ' };
       cc = byTz[tz] || '';
@@ -45,7 +47,7 @@
       cc = cc || 'XX';
     }
     d.cookie = 'ngoh_cc=' + cc + '; max-age=31536000; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
-    if (cc !== (html.getAttribute('data-cc') || 'IN') && /(^|;\s*)ngoh_cc=/.test(d.cookie)) location.reload();
+    if (cc !== (html.getAttribute('data-cc') || 'XX') && /(^|;\s*)ngoh_cc=/.test(d.cookie)) location.reload();
   })();
   // Logos that failed before this script ran.
   Array.prototype.forEach.call(d.querySelectorAll('.org-logo.has-img img'), function (img) {

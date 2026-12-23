@@ -41,7 +41,7 @@ final class OrgController extends Controller
             ORDER BY o.is_featured DESC, open_jobs DESC, last_posted DESC, o.name LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
         $crumbs = ['Home' => url('/'), 'Organisations' => null];
         $this->render('orgs/index', [
-            'seo' => ['title' => 'NGOs & Development Organisations Hiring in India', 'description' => 'Directory of NGOs, foundations, CSR teams, social enterprises and development organisations currently hiring — see open jobs at each organisation.',
+            'seo' => ['title' => 'NGOs & Development Organisations Hiring Worldwide', 'description' => 'Directory of NGOs, UN agencies, foundations, CSR teams and development organisations in Asia and worldwide currently hiring — see open jobs at each organisation.',
                 'canonical' => url('organisations') . ($pg->page > 1 ? '?page=' . $pg->page : ''), 'robots' => ($q !== '' || $letter !== '' || $all) ? 'noindex,follow' : null],
             'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs, 'orgs' => $orgs, 'pg' => $pg, 'q' => $q, 'letter' => $letter, 'total' => $total, 'all' => $all, 'hiringCount' => $hiringCount, 'allCount' => $allCount,
         ], 'listing', 600);

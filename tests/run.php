@@ -299,17 +299,17 @@ $visit = static function (array $cookie = [], array $server = []) {
     App\Services\Region::reset();
 };
 $visit();
-ok(App\Services\Region::country() === 'IN' && App\Services\Region::currency() === 'INR' && App\Services\Region::source() === 'default', 'no signal → India, rupees');
+ok(App\Services\Region::country() === 'XX' && App\Services\Region::currency() === 'USD' && App\Services\Region::source() === 'default', 'no signal → Worldwide, dollars');
 $visit(['ngoh_cc' => 'KE']);
 ok(App\Services\Region::country() === 'KE' && App\Services\Region::currency() === 'USD', 'flag menu choice (cookie) → Kenya, dollars');
 $visit(['ngoh_cc' => 'XX']);
 ok(App\Services\Region::currency() === 'USD' && App\Services\Region::name() === 'Worldwide', 'Worldwide → dollars');
 $visit(['ngoh_cc' => 'ZZ']);
-ok(App\Services\Region::country() === 'IN', 'unknown cookie value is ignored');
+ok(App\Services\Region::country() === 'XX', 'unknown cookie value is ignored');
 $visit([], ['HTTP_CF_IPCOUNTRY' => 'GB']);
 ok(App\Services\Region::country() === 'GB' && App\Services\Region::source() === 'header', 'CDN country header is used');
 $visit([], ['HTTP_CF_IPCOUNTRY' => 'GB', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)']);
-ok(App\Services\Region::country() === 'IN' && App\Services\Region::source() === 'bot', 'Googlebot always gets the India version');
+ok(App\Services\Region::country() === 'XX' && App\Services\Region::source() === 'bot', 'Googlebot always gets the Worldwide version');
 $visit(['ngoh_cc' => 'IN']);
 $k1 = App\Services\Region::cacheKey();
 $visit();
@@ -340,7 +340,7 @@ ok($conv !== null && abs($conv - 10000) < 1, '₹8.55 lakh ≈ $10,000 at the de
 ok(App\Services\Fx::convert(100, 'XYZ', 'USD') === null, 'unknown currency is not converted');
 ok(salary_approx(['salary_currency' => 'INR', 'salary_min' => 650000, 'salary_max' => 700000, 'salary_unit' => 'YEAR']) === '≈ $7,600–$8,200/yr', 'rupee salary shown with ≈ dollar figure abroad');
 ok(salary_approx(['salary_currency' => 'USD', 'salary_min' => null, 'salary_max' => 50000, 'salary_unit' => 'YEAR']) === '', 'no conversion when already in dollars');
-$visit();
+$visit(['ngoh_cc' => 'IN']);
 ok(salary_approx(['salary_currency' => 'INR', 'salary_min' => 650000, 'salary_max' => 700000, 'salary_unit' => 'YEAR']) === '', 'no conversion for rupee salaries in India');
 if ($dbUp ?? false) {
     $all = App\Services\JobQuery::fromFilters([])->count();

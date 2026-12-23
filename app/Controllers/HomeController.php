@@ -10,8 +10,8 @@ use App\Services\Seo;
 final class HomeController extends Controller
 {
     /** Homepage SEO title and description (an admin can override both in SEO → Page overrides). */
-    public const TITLE = 'NGO Jobs in India & Live International Social Sector Careers | NGOHiring';
-    public const DESCRIPTION = 'NGO jobs in India and international development careers: CSR roles, fellowships, grants and scholarships from trusted organisations, updated daily.';
+    public const TITLE = 'NGO & International Development Jobs in Asia & Worldwide | NGOHiring';
+    public const DESCRIPTION = 'NGO, UN and international development jobs across Asia and the world, plus fellowships, grants and consultancies from trusted organisations. Updated daily.';
 
     public function index(): void
     {
@@ -48,12 +48,12 @@ final class HomeController extends Controller
     {
         $site = e((string) setting('site_name', 'NGO Hiring'));
         return [
-            ['How do I find a job in an NGO in India?', "Search by cause area, city and experience on {$site}, save the roles you like and set up a job alert so new openings reach you first. Create a free account to apply, track applications and get suggestions matched to your profile. Tailor your CV to show field experience, community engagement and measurable results."],
+            ['How do I find an NGO or international development job?', "Search by cause area, country, city and experience on {$site}, save the roles you like and set up a job alert so new openings reach you first. Create a free account to apply, track applications and get suggestions matched to your profile. Tailor your CV to show field experience, community engagement and measurable results."],
             ['Is it free to search and apply for jobs on ' . $site . '?', 'Yes. Searching, saving and applying are completely free. Every listing links to the employer’s own application page or email. Genuine employers never charge candidates a fee — please <a href="' . e(url('report')) . '">report</a> any listing that asks for money.'],
             ['Do NGO jobs pay well?', 'Salaries vary with the size of the organisation and the role. Programme, M&E, research, fundraising and CSR roles at larger NGOs, foundations and international organisations are often competitive. Where an employer publishes a salary, we show it on the listing.'],
             ['How often are new jobs added?', 'Our collectors check employer career pages twice a day and our editors add opportunities manually throughout the day. Expired roles are removed automatically.'],
             ['Can freshers get jobs in the development sector?', 'Absolutely. Start with <a href="' . e(url('ngo-internships')) . '">NGO internships</a>, <a href="' . e(url('fellowships')) . '">fellowships</a> and <a href="' . e(url('fresher-ngo-jobs')) . '">fresher roles</a>, and consider a <a href="' . e(url('career-services')) . '">CV review or mentorship</a> to stand out.'],
-            ['Which types of opportunities can I find here?', 'Full-time and part-time NGO jobs, CSR roles, consultancies, internships, volunteering, fellowships, scholarships, grants for NGOs and government schemes — from NGOs, foundations, CSR teams, social enterprises and development organisations across India.'],
+            ['Which types of opportunities can I find here?', 'Full-time and part-time NGO jobs, CSR roles, consultancies, internships, volunteering, fellowships, scholarships, grants for NGOs and government schemes — from NGOs, foundations, CSR teams, social enterprises, UN agencies and development organisations across Asia, Africa and the rest of the world.'],
             ['How can my organisation hire through ' . $site . '?', 'We offer end-to-end <a href="' . e(url('services')) . '">recruitment services for NGOs and social sector organisations</a>, featured job listings and the <a href="' . e(url('candidates')) . '">Candidate Spotlight</a> directory of job seekers who are open to work.'],
         ];
     }

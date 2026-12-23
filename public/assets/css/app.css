@@ -1280,3 +1280,5 @@ img,video,iframe,svg{max-width:100%}
 @media (max-width:520px){.org-hero__card{grid-template-columns:1fr;padding:18px}.org-logo--xl{width:72px;height:72px}}
 
 @media (max-width:520px){.eyebrow__more{display:none}}
+
+.loc-pill--region{font-weight:800;border-color:var(--maroon);color:var(--maroon)}

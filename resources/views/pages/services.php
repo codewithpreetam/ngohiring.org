@@ -25,7 +25,7 @@ $why = [
       <div>
         <span class="eyebrow"><span class="dot"></span>For NGOs, foundations, CSR teams &amp; recruiters</span>
         <h1>Recruitment services for <span class="hl">NGOs</span> and social sector organisations</h1>
-        <p class="lead">We provide recruitment services for NGOs and social sector organisations across India. From a single field officer to a state programme head, we find people who are skilled, committed to your cause and ready to stay.</p>
+        <p class="lead">We provide recruitment services for NGOs and social sector organisations across Asia and beyond. From a single field officer to a country director, we find people who are skilled, committed to your cause and ready to stay.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
           <a class="btn btn--primary btn--lg" href="#post-a-job"><?= icon('briefcase') ?> List your jobs free</a>
           <a class="btn btn--ghost btn--lg" href="#enquire"><?= icon('mail') ?> Share a hiring requirement</a>
@@ -33,7 +33,7 @@ $why = [
         </div>
         <ul class="ticks" style="margin-top:20px">
           <li>Shortlists in 2–3 weeks for most roles</li>
-          <li>Pan-India reach, including district and block-level hiring</li>
+          <li>Reach across India and Asia, including district and field-level hiring</li>
           <li>Listing your jobs is free, and promoted across Development Wala at no cost</li>
         </ul>
       </div>
