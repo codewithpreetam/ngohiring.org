@@ -115,7 +115,7 @@ final class Installer
     }
 
     /** Raise this whenever upgrade() gains a step: the next admin visit or cron run applies it automatically. */
-    public const REV = '2026-12-23-logos';
+    public const REV = '2026-12-23-admin-avatar';
 
     /**
      * Apply pending database upgrades once per code version, so a deploy never leaves pages failing on a
@@ -151,6 +151,7 @@ final class Installer
     {
         $changed = 0;
         $changed += self::addColumn('job_alerts', 'candidate_id', 'INT UNSIGNED NULL AFTER status');
+        $changed += self::addColumn('admin_users', 'avatar_url', 'VARCHAR(500) NULL AFTER totp_secret'); // profile picture (the site icon when empty)
         $changed += self::addColumn('job_alerts', 'positions', 'VARCHAR(500) NULL AFTER keywords');
         $changed += self::addColumn('payments', 'candidate_id', 'INT UNSIGNED NULL AFTER alert_id');
         $changed += self::addColumn('payments', 'purpose', "VARCHAR(20) NOT NULL DEFAULT 'alert' AFTER candidate_id");
@@ -185,6 +186,8 @@ final class Installer
                 $changed++;
             }
         }
+        // Every opportunity belongs to an organisation record, which keeps its logo for good (also without live listings).
+        $changed += \App\Services\Logos\Logos::linkOpportunities(5000);
         // Logo coverage: where each logo came from, and when Wikidata was last asked.
         $changed += self::addColumn('organisations', 'logo_origin', 'VARCHAR(500) NULL AFTER logo_url');
         $changed += self::addColumn('organisations', 'logo_source', 'VARCHAR(20) NULL AFTER logo_origin');
@@ -244,6 +247,7 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
                 $changed++;
             }
         }
+        $changed += \App\Services\Logos\Logos::migrateProviders(); // logos found for opportunity providers move onto their organisations
         $now = now_utc();
         foreach (require BASE_PATH . '/database/opportunity_sources.php' as $os) {
             if (!DB::val('SELECT 1 FROM opportunity_sources WHERE name = ?', [$os['name']])) {

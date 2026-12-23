@@ -175,8 +175,14 @@ final class Tenders
     private static function save(array $row): bool
     {
         $now = now_utc();
-        $id = DB::val("SELECT id FROM opportunities WHERE type = 'tender' AND external_id = ?", [$row['external_id']]);
+        // The organisation behind the tender is saved once (with its logo) and reused for every later notice.
+        $orgId = !empty($row['provider']) ? \App\Services\Scraper\Pipeline::organisationId((string) $row['provider'], null) : null;
+        $cur = DB::one("SELECT id, organisation_id FROM opportunities WHERE type = 'tender' AND external_id = ?", [$row['external_id']]);
+        $id = $cur['id'] ?? null;
         if ($id) {
+            if (empty($cur['organisation_id']) && $orgId) {
+                $row['organisation_id'] = $orgId;
+            }
             DB::update('opportunities', array_diff_key($row, ['type' => 1, 'external_id' => 1]) + ['status' => 'published', 'review_date' => gmdate('Y-m-d'), 'updated_at' => $now], 'id = :id', ['id' => $id]);
             return false;
         }
@@ -186,7 +192,7 @@ final class Tenders
         while (DB::val("SELECT 1 FROM opportunities WHERE type = 'tender' AND slug = ?", [$slug])) {
             $slug = $base . '-' . strtolower(substr($row['external_id'], -6)) . '-' . $i++;
         }
-        DB::insert('opportunities', $row + ['slug' => $slug, 'status' => 'published', 'publish_at' => $now, 'review_date' => gmdate('Y-m-d'), 'created_at' => $now, 'updated_at' => $now]);
+        DB::insert('opportunities', $row + ['organisation_id' => $orgId, 'slug' => $slug, 'status' => 'published', 'publish_at' => $now, 'review_date' => gmdate('Y-m-d'), 'created_at' => $now, 'updated_at' => $now]);
         return true;
     }
 }

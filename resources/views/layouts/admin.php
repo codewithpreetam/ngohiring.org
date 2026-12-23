@@ -78,7 +78,7 @@ $isActive = static fn (string $slug): bool => $path === '/adminhiring/' . $slug 
     <div class="top__right">
       <?php if (Auth::can('content.manage')): ?><a class="btn btn--sm btn--primary" href="<?= e(admin_url('jobs/new')) ?>"><?= icon('briefcase') ?> Add job</a><?php endif; ?>
       <details class="usr">
-        <summary><span class="av"><?= e(initials($me['name'] ?? 'A')) ?></span><span class="usr__n"><?= e($me['name'] ?? '') ?><small><?= e(Auth::ROLES[$me['role'] ?? ''] ?? '') ?></small></span></summary>
+        <summary><?= admin_avatar($me ?? [], 34) ?><span class="usr__n"><?= e($me['name'] ?? '') ?><small><?= e(Auth::ROLES[$me['role'] ?? ''] ?? '') ?></small></span></summary>
         <div class="usr__menu">
           <a href="<?= e(admin_url('profile')) ?>"><?= icon('id') ?> Profile &amp; security</a>
           <a href="<?= e(url('/')) ?>" target="_blank" rel="noopener"><?= icon('external') ?> View website <span class="usr__ext" aria-hidden="true">↗</span></a>

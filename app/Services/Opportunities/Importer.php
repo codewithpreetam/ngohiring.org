@@ -149,12 +149,17 @@ final class Importer
     {
         $now = now_utc();
         $data = array_intersect_key($row, array_flip(self::COLUMNS));
-        $existing = DB::one('SELECT id, status, type FROM opportunities WHERE external_id = ? LIMIT 1', [$row['external_id']]);
+        // The organisation behind it is saved once (with its logo) and reused for every later listing.
+        $orgId = !empty($row['provider']) ? \App\Services\Scraper\Pipeline::organisationId((string) $row['provider'], null) : null;
+        $existing = DB::one('SELECT id, status, type, organisation_id FROM opportunities WHERE external_id = ? LIMIT 1', [$row['external_id']]);
         if ($existing) {
             if (in_array($existing['status'], ['draft', 'archived'], true)) {
                 return null;
             }
             unset($data['type'], $data['external_id']);
+            if (empty($existing['organisation_id']) && $orgId) {
+                $data['organisation_id'] = $orgId; // an organisation an admin chose is kept
+            }
             DB::update('opportunities', $data + ['status' => 'published', 'source_id' => $sourceId, 'last_seen_at' => $now, 'review_date' => gmdate('Y-m-d'), 'updated_at' => $now], 'id = :id', ['id' => $existing['id']]);
             return false;
         }
@@ -168,7 +173,7 @@ final class Importer
         while (DB::val('SELECT 1 FROM opportunities WHERE type = ? AND slug = ?', [$row['type'], $slug])) {
             $slug = $base . '-' . $i++;
         }
-        DB::insert('opportunities', $data + ['slug' => $slug, 'status' => 'published', 'publish_at' => $now, 'source_id' => $sourceId, 'last_seen_at' => $now,
+        DB::insert('opportunities', $data + ['organisation_id' => $orgId, 'slug' => $slug, 'status' => 'published', 'publish_at' => $now, 'source_id' => $sourceId, 'last_seen_at' => $now,
             'review_date' => gmdate('Y-m-d'), 'created_at' => $now, 'updated_at' => $now]);
         return true;
     }

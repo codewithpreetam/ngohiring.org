@@ -8,135 +8,181 @@ use App\Core\Http;
 use App\Services\Scraper\LogoFinder;
 
 /**
- * Logo coverage for everything listed on the site: employers with live jobs (organisations) and the
- * organisations behind fellowships, scholarships, grants, tenders and events (providers).
+ * Logos for every organisation listed on the site. Each employer (jobs) and each organisation behind a
+ * fellowship, scholarship, grant, tender or event is one organisation record, and its logo is saved on that
+ * record for good: it stays when the organisation has nothing live, and shows again on its next job or
+ * opportunity without anyone adding it again.
  *
  * Each run, a little at a time:
- *   1. employers: their own website and job data (LogoFinder), then Wikidata;
- *   2. opportunity providers: an employer with the same name, then Wikidata, then the official website Wikidata gives;
- *   3. every logo found is stored as a small WebP copy on this site (LogoCache).
+ *   0. opportunities are linked to their organisation (created the first time a name is seen);
+ *   1. organisations with live jobs or opportunities and no logo: their own website (also found through
+ *      their job and opportunity pages), then Wikidata;
+ *   2. every logo is kept as a small WebP copy on this site (LogoCache).
  * Nothing is looked up twice within RECHECK_DAYS; a logo set by an admin is never replaced.
  */
 final class Logos
 {
     public const RECHECK_DAYS = 45;
 
-    /** @var array<string,string>|null name key => logo */
+    /** @var array<int,string>|null organisation id => logo */
+    private static ?array $byId = null;
+    /** @var array<string,string>|null name key => logo (opportunities not yet linked) */
     private static ?array $map = null;
+    /** @var array<string,string>|null name key => website */
+    private static ?array $sites = null;
 
-    /** Logo for an opportunity: its organisation's, else its provider's (matched by name), else ''. */
+    /** SQL: the organisation has a live job or a live opportunity. */
+    public const LISTED = "(EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published')
+        OR EXISTS (SELECT 1 FROM opportunities x WHERE x.organisation_id = o.id AND x.status = 'published'))";
+
+    /** Logo for an opportunity: its organisation's (or one with the same name), else ''. */
     public static function forOpportunity(array $o): string
     {
         if (!empty($o['org_logo'])) {
             return (string) $o['org_logo'];
         }
-        $name = trim((string) ($o['provider'] ?? ''));
-        if ($name === '') {
-            return '';
+        self::load();
+        if (!empty($o['organisation_id']) && isset(self::$byId[(int) $o['organisation_id']])) {
+            return self::$byId[(int) $o['organisation_id']];
         }
-        self::$map ??= self::loadMap();
-        return self::$map[Wikidata::key($name)] ?? '';
+        $name = trim((string) ($o['provider'] ?? ''));
+        return $name === '' ? '' : (self::$map[Wikidata::key($name)] ?? '');
     }
 
-    /** @var array<string,string>|null name key => website */
-    private static ?array $sites = null;
-
-    /** Official website of an opportunity's provider (found with its logo), or ''. */
+    /** Official website of an opportunity's organisation, or ''. */
     public static function providerWebsite(string $name): string
     {
-        if (self::$sites === null) {
-            self::$sites = [];
-            try {
-                foreach (DB::all("SELECT name, website FROM organisations WHERE website IS NOT NULL AND website <> ''") as $r) {
-                    self::$sites[Wikidata::key($r['name'])] = $r['website'];
-                }
-                foreach (DB::all("SELECT name_key, website FROM providers WHERE website IS NOT NULL AND website <> ''") as $r) {
-                    self::$sites[$r['name_key']] = $r['website'];
-                }
-            } catch (\Throwable) {
-            }
-        }
+        self::load();
         return self::$sites[Wikidata::key($name)] ?? '';
     }
 
-    /** @return array<string,string> */
-    private static function loadMap(): array
+    private static function load(): void
     {
-        $map = [];
+        if (self::$byId !== null) {
+            return;
+        }
+        self::$byId = self::$map = self::$sites = [];
         try {
-            foreach (DB::all("SELECT name, logo_url FROM organisations WHERE logo_url IS NOT NULL AND logo_url <> '' AND logo_url NOT LIKE ?", [LogoFinder::ICON_SERVICE . '%']) as $r) {
-                $map[Wikidata::key($r['name'])] = $r['logo_url'];
-            }
-            foreach (DB::all("SELECT name_key, logo_url FROM providers WHERE logo_url IS NOT NULL AND logo_url <> ''") as $r) {
-                $map[$r['name_key']] = $r['logo_url'];
+            foreach (DB::all("SELECT id, name, website, logo_url FROM organisations WHERE (logo_url IS NOT NULL AND logo_url <> '' AND logo_url NOT LIKE ?) OR (website IS NOT NULL AND website <> '')", [LogoFinder::ICON_SERVICE . '%']) as $r) {
+                $k = Wikidata::key($r['name']);
+                if ($r['logo_url'] && !LogoFinder::isFallback($r['logo_url'])) {
+                    self::$byId[(int) $r['id']] = $r['logo_url'];
+                    self::$map[$k] = $r['logo_url'];
+                }
+                if ($r['website']) {
+                    self::$sites[$k] = $r['website'];
+                }
             }
         } catch (\Throwable) {
         }
-        return $map;
+    }
+
+    private static function reset(): void
+    {
+        self::$byId = self::$map = self::$sites = null;
+    }
+
+    /**
+     * Link opportunities to their organisation record (created the first time its name is seen), so the
+     * organisation, its logo and its website are kept in one place. @return int opportunities linked
+     */
+    public static function linkOpportunities(int $limit = 2000): int
+    {
+        $n = 0;
+        foreach (DB::all("SELECT DISTINCT provider FROM opportunities WHERE organisation_id IS NULL AND provider IS NOT NULL AND provider <> '' LIMIT " . max(1, $limit)) as $r) {
+            $orgId = \App\Services\Scraper\Pipeline::organisationId((string) $r['provider'], null);
+            if ($orgId) {
+                $n += DB::run('UPDATE opportunities SET organisation_id = ? WHERE organisation_id IS NULL AND provider = ?', [$orgId, $r['provider']])->rowCount();
+            }
+        }
+        if ($n) {
+            self::reset();
+        }
+        return $n;
+    }
+
+    /**
+     * Logos found earlier for opportunity providers (the old providers table) move onto their organisation
+     * records, which keep them from then on. Safe to run again.
+     */
+    public static function migrateProviders(): int
+    {
+        try {
+            $rows = DB::all('SELECT * FROM providers');
+        } catch (\Throwable) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($rows as $p) {
+            $orgId = \App\Services\Scraper\Pipeline::organisationId((string) $p['name'], null);
+            if (!$orgId) {
+                continue;
+            }
+            if (!empty($p['website'])) {
+                DB::run("UPDATE organisations SET website = ? WHERE id = ? AND (website IS NULL OR website = '')", [$p['website'], $orgId]);
+            }
+            if (!empty($p['logo_url'])) {
+                $n += DB::run("UPDATE organisations SET logo_url = ?, logo_origin = ?, logo_source = ?, logo_checked_at = ?, updated_at = ?
+                    WHERE id = ? AND (logo_url IS NULL OR logo_url = '' OR logo_url LIKE ?)",
+                    [$p['logo_url'], $p['logo_origin'], $p['logo_source'] === 'employer' ? 'website' : $p['logo_source'], now_utc(), now_utc(), $orgId, LogoFinder::ICON_SERVICE . '%'])->rowCount();
+            } elseif (($p['logo_source'] ?? '') === 'cleared') {
+                DB::run("UPDATE organisations SET logo_source = 'cleared', logo_checked_at = '2999-01-01 00:00:00', wd_checked_at = '2999-01-01 00:00:00' WHERE id = ? AND (logo_url IS NULL OR logo_url = '')", [$orgId]);
+            } elseif (!empty($p['checked_at'])) {
+                DB::run('UPDATE organisations SET wd_checked_at = COALESCE(wd_checked_at, ?) WHERE id = ?', [$p['checked_at'], $orgId]);
+            }
+        }
+        self::reset();
+        return $n;
     }
 
     /** Coverage figures for the admin page. */
     public static function coverage(): array
     {
         $icon = LogoFinder::ICON_SERVICE . '%';
-        $org = DB::one("SELECT COUNT(*) total, SUM(o.logo_url IS NOT NULL AND o.logo_url <> '' AND o.logo_url NOT LIKE ?) has_logo
-            FROM organisations o WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published')", [$icon]) ?: [];
-        self::syncProviders();
-        self::$map = null;
-        $names = DB::col("SELECT DISTINCT provider FROM opportunities WHERE status = 'published' AND provider IS NOT NULL AND provider <> ''");
-        $withLogo = 0;
-        foreach ($names as $n) {
-            if (self::forOpportunity(['provider' => $n]) !== '') {
-                $withLogo++;
-            }
-        }
-        $opps = DB::one("SELECT COUNT(*) n FROM opportunities WHERE status = 'published'") ?: ['n' => 0];
+        $org = DB::one("SELECT COUNT(*) total, SUM(o.logo_url IS NOT NULL AND o.logo_url <> '' AND o.logo_url NOT LIKE ?) has_logo FROM organisations o WHERE " . self::LISTED, [$icon]) ?: [];
+        $all = DB::one("SELECT COUNT(*) total, SUM(o.logo_url IS NOT NULL AND o.logo_url <> '' AND o.logo_url NOT LIKE ?) has_logo FROM organisations o", [$icon]) ?: [];
+        self::reset();
+        $opps = 0;
         $oppWith = 0;
-        foreach (DB::all("SELECT provider FROM opportunities WHERE status = 'published'") as $r) {
+        foreach (DB::all("SELECT organisation_id, provider FROM opportunities WHERE status = 'published'") as $r) {
+            $opps++;
             if (self::forOpportunity($r) !== '') {
                 $oppWith++;
             }
         }
+        $jobs = DB::one("SELECT COUNT(*) n, SUM(o.logo_url IS NOT NULL AND o.logo_url <> '' AND o.logo_url NOT LIKE ?) w FROM jobs j JOIN organisations o ON o.id = j.organisation_id WHERE j.status = 'published'", [$icon]) ?: [];
         return [
             'orgs' => (int) ($org['total'] ?? 0), 'orgs_logo' => (int) ($org['has_logo'] ?? 0),
-            'providers' => count($names), 'providers_logo' => $withLogo,
-            'opps' => (int) $opps['n'], 'opps_logo' => $oppWith,
-            'local' => (int) DB::val("SELECT COUNT(*) FROM organisations WHERE logo_url LIKE ?", [LogoCache::DIR . '/%'])
-                + (int) DB::val("SELECT COUNT(*) FROM providers WHERE logo_url LIKE ?", [LogoCache::DIR . '/%']),
+            'all_orgs' => (int) ($all['total'] ?? 0), 'all_orgs_logo' => (int) ($all['has_logo'] ?? 0),
+            'jobs' => (int) ($jobs['n'] ?? 0), 'jobs_logo' => (int) ($jobs['w'] ?? 0),
+            'opps' => $opps, 'opps_logo' => $oppWith,
+            'local' => (int) DB::val('SELECT COUNT(*) FROM organisations WHERE logo_url LIKE ?', [LogoCache::DIR . '/%']),
         ];
     }
 
-    /** One provider row for every organisation named on a live opportunity. */
-    public static function syncProviders(): void
-    {
-        $now = now_utc();
-        foreach (DB::col("SELECT DISTINCT provider FROM opportunities WHERE status IN ('published','scheduled') AND provider IS NOT NULL AND provider <> ''") as $name) {
-            $key = Wikidata::key((string) $name);
-            if ($key === '' || strlen($key) > 190) {
-                continue;
-            }
-            DB::run('INSERT IGNORE INTO providers (name, name_key, created_at, updated_at) VALUES (?, ?, ?, ?)', [mb_substr((string) $name, 0, 200), $key, $now, $now]);
-        }
-    }
-
     /**
-     * Find and store logos for up to $limit employers and providers within $seconds.
+     * Find and store logos for up to $limit organisations within $seconds.
      * @return array{checked:int, found:int, stored:int}
      */
     public static function run(int $limit = 40, int $seconds = 120, bool $force = false, ?callable $log = null): array
     {
         $stop = microtime(true) + max(10, $seconds);
         $stats = ['checked' => 0, 'found' => 0, 'stored' => 0];
+        self::linkOpportunities();
         $site = LogoFinder::http();
         $wd = Wikidata::http();
         $cut = gmdate('Y-m-d H:i:s', time() - ($force ? 3600 : self::RECHECK_DAYS * 86400));
         $icon = LogoFinder::ICON_SERVICE . '%';
 
-        // 1. Employers with live jobs and no real logo, which their website and job data did not give.
-        $orgs = DB::all("SELECT o.id, o.name, o.website, COALESCE(o.country_code, (SELECT j3.country_code FROM jobs j3 WHERE j3.organisation_id = o.id AND j3.status = 'published' AND j3.country_code IS NOT NULL GROUP BY j3.country_code ORDER BY COUNT(*) DESC LIMIT 1)) cc FROM organisations o
-            WHERE (o.logo_url IS NULL OR o.logo_url = '' OR o.logo_url LIKE ?) AND (o.wd_checked_at IS NULL OR o.wd_checked_at < ?)
-              AND EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published')
-            ORDER BY (SELECT COUNT(*) FROM jobs j2 WHERE j2.organisation_id = o.id AND j2.status = 'published') DESC, o.id
+        // 1. Organisations with something live and no real logo yet (most listings first).
+        $orgs = DB::all("SELECT o.id, o.name, o.website,
+                COALESCE(o.country_code,
+                    (SELECT j3.country_code FROM jobs j3 WHERE j3.organisation_id = o.id AND j3.status = 'published' AND j3.country_code IS NOT NULL GROUP BY j3.country_code ORDER BY COUNT(*) DESC LIMIT 1),
+                    (SELECT COALESCE(x3.country_code, x3.location) FROM opportunities x3 WHERE x3.organisation_id = o.id AND COALESCE(x3.country_code, x3.location) IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1)) cc
+            FROM organisations o
+            WHERE (o.logo_url IS NULL OR o.logo_url = '' OR o.logo_url LIKE ?) AND (o.wd_checked_at IS NULL OR o.wd_checked_at < ?) AND " . self::LISTED . "
+            ORDER BY ((SELECT COUNT(*) FROM jobs j2 WHERE j2.organisation_id = o.id AND j2.status = 'published')
+                    + (SELECT COUNT(*) FROM opportunities x2 WHERE x2.organisation_id = o.id AND x2.status = 'published')) DESC, o.id
             LIMIT " . max(1, $limit), [$icon, $cut]);
         foreach ($orgs as $o) {
             if (microtime(true) > $stop) {
@@ -160,41 +206,8 @@ final class Logos
             }
         }
 
-        // 2. Organisations behind fellowships, grants, tenders and events.
-        self::syncProviders();
-        $orgLogos = [];
-        foreach (DB::all("SELECT name, logo_url FROM organisations WHERE logo_url IS NOT NULL AND logo_url <> '' AND logo_url NOT LIKE ?", [$icon]) as $r) {
-            $orgLogos[Wikidata::key($r['name'])] = $r['logo_url'];
-        }
-        $provs = DB::all("SELECT p.id, p.name, p.name_key, p.website, (SELECT COALESCE(x2.country_code, x2.location) FROM opportunities x2 WHERE x2.provider = p.name AND COALESCE(x2.country_code, x2.location) IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1) cc FROM providers p
-            WHERE (p.logo_url IS NULL OR p.logo_url = '') AND (p.checked_at IS NULL OR p.checked_at < ?)
-            ORDER BY (SELECT COUNT(*) FROM opportunities x WHERE x.provider = p.name AND x.status = 'published') DESC, p.id
-            LIMIT " . max(1, $limit), [$cut]);
-        foreach ($provs as $p) {
-            if (microtime(true) > $stop) {
-                break;
-            }
-            $stats['checked']++;
-            DB::run('UPDATE providers SET checked_at = ? WHERE id = ?', [now_utc(), $p['id']]);
-            if (isset($orgLogos[$p['name_key']])) {
-                DB::run('UPDATE providers SET logo_url = ?, logo_source = ?, updated_at = ? WHERE id = ?', [$orgLogos[$p['name_key']], 'employer', now_utc(), $p['id']]);
-                $stats['found']++;
-                continue;
-            }
-            [$logo, $website, $source] = self::lookup($p['name'], $p['website'], $site, $wd, $p['cc'] ?: null);
-            if ($website && empty($p['website'])) {
-                DB::run('UPDATE providers SET website = ? WHERE id = ?', [$website, $p['id']]);
-            }
-            if ($logo && ($stored = self::localise($logo, 'provider-' . $p['id'], $site, $wd))) {
-                DB::run('UPDATE providers SET logo_url = ?, logo_origin = ?, logo_source = ?, updated_at = ? WHERE id = ?', [$stored, $logo, $source, now_utc(), $p['id']]);
-                $stats['found']++;
-                $log && $log('info', 'Logo found for ' . $p['name'] . ' (' . $source . ').');
-            }
-        }
-
-        // 3. Keep a fast local copy of logos that are still linked from other sites.
-        foreach (DB::all("SELECT id, logo_url FROM organisations WHERE logo_url LIKE 'https://%' AND logo_url NOT LIKE ? AND logo_origin IS NULL
-            AND EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = organisations.id AND j.status = 'published') ORDER BY id LIMIT " . max(1, $limit), [$icon]) as $o) {
+        // 2. Keep a fast local copy of logos that are still linked from other sites (every organisation, listed or not).
+        foreach (DB::all("SELECT id, logo_url FROM organisations WHERE logo_url LIKE 'https://%' AND logo_url NOT LIKE ? AND logo_origin IS NULL ORDER BY id LIMIT " . max(1, $limit), [$icon]) as $o) {
             if (microtime(true) > $stop) {
                 break;
             }
@@ -205,7 +218,7 @@ final class Logos
                 $stats['stored']++;
             }
         }
-        self::$map = null;
+        self::reset();
         return $stats;
     }
 
@@ -230,12 +243,15 @@ final class Logos
     }
 
     /**
-     * The organisation's own website, from links on its job pages (job boards such as Development Wala link to the
+     * The organisation's own website, from links on its job and opportunity pages (job boards such as Development Wala link to the
      * employer's careers page or application form). Only a site whose name clearly matches the organisation counts.
      */
     public static function siteFromJobPages(int $orgId, string $name, Http $http): ?string
     {
-        $urls = DB::col("SELECT DISTINCT COALESCE(source_url, apply_url) FROM jobs WHERE organisation_id = ? AND status = 'published' AND COALESCE(source_url, apply_url) IS NOT NULL ORDER BY id DESC LIMIT 2", [$orgId]);
+        $urls = array_merge(
+            DB::col("SELECT DISTINCT COALESCE(source_url, apply_url) FROM jobs WHERE organisation_id = ? AND status = 'published' AND COALESCE(source_url, apply_url) IS NOT NULL ORDER BY id DESC LIMIT 2", [$orgId]),
+            DB::col("SELECT DISTINCT COALESCE(apply_url, source_url) FROM opportunities WHERE organisation_id = ? AND status = 'published' AND COALESCE(apply_url, source_url) IS NOT NULL ORDER BY id DESC LIMIT 1", [$orgId])
+        );
         foreach ($urls as $u) {
             if (!is_string($u) || LogoFinder::isSocial($u)) {
                 continue;

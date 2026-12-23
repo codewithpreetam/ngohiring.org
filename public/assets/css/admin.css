@@ -264,3 +264,5 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--maroon);margin:6
 .gj__how ol{padding-left:18px;font-size:.88rem;display:grid;gap:6px}
 textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.78rem}
 .tag--red{background:var(--red-50);color:var(--red)}.tag--green{background:#e6f4ea;color:#1e6b34}.text-red{color:var(--red)}
+.av--img{background:#fff;border:1px solid var(--line);padding:0;display:block;flex:none}
+.av--icon{background:none;border:0}

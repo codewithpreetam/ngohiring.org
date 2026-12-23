@@ -93,17 +93,20 @@ final class SiteController extends Base
     {
         $this->auth('content.manage');
         $q = $this->q('q');
-        $flag = $this->q('flag', ['verified', 'featured', 'no_logo']);
+        $flag = $this->q('flag', ['verified', 'featured', 'no_logo', 'listed', 'listed_no_logo']);
         $w = ['1=1'];
         $p = [];
         if ($q !== '') {
             $w[] = 'o.name LIKE :q';
             $p['q'] = "%{$q}%";
         }
-        $w[] = match ($flag) { 'verified' => 'o.is_verified = 1', 'featured' => 'o.is_featured = 1', 'no_logo' => "(o.logo_url IS NULL OR o.logo_url = '')", default => '1=1' };
+        $w[] = match ($flag) { 'verified' => 'o.is_verified = 1', 'featured' => 'o.is_featured = 1', 'no_logo' => "(o.logo_url IS NULL OR o.logo_url = '')", 'listed' => \App\Services\Logos\Logos::LISTED,
+            'listed_no_logo' => "(o.logo_url IS NULL OR o.logo_url = '') AND " . \App\Services\Logos\Logos::LISTED, default => '1=1' };
         $where = implode(' AND ', $w);
         $pg = $this->paginate("SELECT COUNT(*) FROM organisations o WHERE {$where}", $p, 40);
-        $orgs = DB::all("SELECT o.*, (SELECT COUNT(*) FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published') live FROM organisations o WHERE {$where} ORDER BY live DESC, o.name LIMIT {$pg->perPage} OFFSET {$pg->offset}", $p);
+        $orgs = DB::all("SELECT o.*, (SELECT COUNT(*) FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published') live,
+                (SELECT COUNT(*) FROM opportunities x WHERE x.organisation_id = o.id AND x.status = 'published') live_opps
+            FROM organisations o WHERE {$where} ORDER BY (live + live_opps) DESC, o.name LIMIT {$pg->perPage} OFFSET {$pg->offset}", $p);
         $this->view('orgs/index', ['orgs' => $orgs, 'pg' => $pg, 'filters' => compact('q', 'flag')], 'Organisations');
     }
 
@@ -211,8 +214,8 @@ final class SiteController extends Base
     {
         $this->auth('content.delete');
         $id = (int) $p['id'];
-        if (DB::val('SELECT COUNT(*) FROM jobs WHERE organisation_id = ?', [$id]) > 0) {
-            $this->done('This organisation still has jobs. Merge it into another organisation instead.', back_url(admin_url('organisations')), 'error');
+        if (DB::val('SELECT COUNT(*) FROM jobs WHERE organisation_id = ?', [$id]) > 0 || DB::val('SELECT COUNT(*) FROM opportunities WHERE organisation_id = ?', [$id]) > 0) {
+            $this->done('This organisation still has jobs or opportunities. Merge it into another organisation instead.', back_url(admin_url('organisations')), 'error');
         }
         DB::run('UPDATE opportunities SET organisation_id = NULL WHERE organisation_id = ?', [$id]);
         DB::run('DELETE FROM organisations WHERE id = ?', [$id]);

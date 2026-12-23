@@ -487,3 +487,11 @@ function avatar_hue(string $name): int
 {
     return intdiv((int) hexdec(substr(md5($name), 0, 2)) * 360, 255);
 }
+
+/** An admin's profile picture, or the website's icon when none has been uploaded. */
+function admin_avatar(array $me, int $size = 34): string
+{
+    $src = !empty($me['avatar_url']) ? url(ltrim((string) $me['avatar_url'], '/')) : url('favicon.svg');
+    $fit = !empty($me['avatar_url']) ? 'cover' : 'contain';
+    return '<img class="av av--img' . ($fit === 'contain' ? ' av--icon' : '') . '" src="' . e($src) . '" alt="" width="' . $size . '" height="' . $size . '" style="width:' . $size . 'px;height:' . $size . 'px;object-fit:' . $fit . '">';
+}

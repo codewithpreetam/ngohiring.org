@@ -484,5 +484,16 @@ ok(App\Services\Scraper\Normalizer::titleEmploymentType('Nigeria Recruitment Int
 $po = App\Services\JobQuery::fromFilters(['title_words' => ['programme officer', 'program officer']]);
 ok($po->count() >= 0, 'role page filter (whole words in the job title) runs');
 
+section('Organisation logos are kept for good');
+App\Services\Logos\Logos::linkOpportunities();
+ok((int) App\Core\DB::val("SELECT COUNT(*) FROM opportunities WHERE organisation_id IS NULL AND provider IS NOT NULL AND provider <> ''") === 0, 'every opportunity belongs to an organisation record');
+$ec = App\Core\DB::one("SELECT o.id, o.logo_url FROM organisations o WHERE o.logo_url LIKE '/uploads/%' AND EXISTS (SELECT 1 FROM opportunities x WHERE x.organisation_id = o.id) LIMIT 1");
+ok($ec && App\Services\Logos\Logos::forOpportunity(['organisation_id' => $ec['id'], 'provider' => 'Some other spelling']) === $ec['logo_url'], 'an opportunity shows its organisation\'s saved logo');
+$tmpOrg = App\Services\Scraper\Pipeline::organisationId('Zz Test Logo Keeper Org', null);
+App\Core\DB::run('UPDATE organisations SET logo_url = ? WHERE id = ?', ['/uploads/logos/zz-test.webp', $tmpOrg]);
+ok(App\Services\Scraper\Pipeline::organisationId('Zz Test Logo Keeper Org', null) === $tmpOrg && App\Core\DB::val('SELECT logo_url FROM organisations WHERE id = ?', [$tmpOrg]) === '/uploads/logos/zz-test.webp', 'a returning organisation (nothing live in between) keeps its logo');
+App\Core\DB::run('DELETE FROM organisations WHERE id = ?', [$tmpOrg]);
+ok(str_contains(admin_avatar(['name' => 'A']), 'favicon.svg') && str_contains(admin_avatar(['avatar_url' => '/uploads/logos/admin-1-x.webp']), 'admin-1-x.webp'), 'admin picture, or the site icon by default');
+
 echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
 exit($fail ? 1 : 0);

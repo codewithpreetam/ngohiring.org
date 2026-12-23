@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
   role ENUM('super_admin','admin','editor','content_manager') NOT NULL DEFAULT 'editor',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   totp_secret VARCHAR(255) NULL,
+  avatar_url VARCHAR(500) NULL,
   session_version INT UNSIGNED NOT NULL DEFAULT 1,
   failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
   locked_until DATETIME NULL,

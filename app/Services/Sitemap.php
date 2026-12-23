@@ -98,7 +98,8 @@ final class Sitemap
         } elseif ($name === 'organisations') {
             // Same rule as the organisation page: live jobs, or a real description.
             foreach (DB::all('SELECT o.slug, GREATEST(o.updated_at, COALESCE((SELECT MAX(j.updated_at) FROM jobs j WHERE j.organisation_id = o.id AND ' . JobQuery::VISIBLE . "), o.updated_at)) m
-                    FROM organisations o WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND " . JobQuery::VISIBLE . ') OR CHAR_LENGTH(COALESCE(o.description, \'\')) >= 120') as $r) {
+                    FROM organisations o WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND " . JobQuery::VISIBLE . ') OR CHAR_LENGTH(COALESCE(o.description, \'\')) >= 120
+                    OR (SELECT COUNT(*) FROM opportunities x WHERE x.organisation_id = o.id AND x.status = \'published\' AND (x.deadline IS NULL OR x.deadline >= UTC_TIMESTAMP())) >= 3') as $r) {
                 $add('organisations/' . $r['slug'], $r['m']);
             }
         } elseif ($name === 'jobs' || preg_match('/^jobs-(\d+)$/', $name, $m)) {

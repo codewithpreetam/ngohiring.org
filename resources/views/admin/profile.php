@@ -6,6 +6,16 @@
         <?= a_input('name', 'Name', $me['name'], ['required' => true]) ?>
         <p class="small muted">Email: <?= e($me['email']) ?> · Role: <?= e(App\Core\Auth::ROLES[$me['role']] ?? $me['role']) ?></p>
         <button class="btn" type="submit">Save</button></form></div>
+    <div class="card"><h2>Profile picture</h2>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <?= admin_avatar($me, 64) ?>
+        <form method="post" action="<?= e(admin_url('profile')) ?>" enctype="multipart/form-data" class="toolbar" style="margin:0;flex:1"><?= csrf_field() ?><input type="hidden" name="action" value="avatar">
+          <input class="in grow" type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" required>
+          <button class="btn btn--primary" type="submit">Upload</button></form>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Shown at the top of the admin pages. PNG, JPG, WebP or GIF up to 4 MB, a square image works best. Without a picture, the website's icon is shown.</p>
+      <?php if (!empty($me['avatar_url'])): ?><form method="post" action="<?= e(admin_url('profile')) ?>" style="margin:8px 0 0"><?= csrf_field() ?><input type="hidden" name="action" value="avatar"><input type="hidden" name="remove" value="1"><button class="btn btn--sm" type="submit">Remove picture</button></form><?php endif; ?>
+    </div>
     <div class="card"><h2>Change password</h2>
       <form method="post" action="<?= e(admin_url('profile')) ?>" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="action" value="password">
         <?= a_input('current', 'Current password', '', ['type' => 'password', 'required' => true]) ?>

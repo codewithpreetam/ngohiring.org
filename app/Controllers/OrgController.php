@@ -55,7 +55,7 @@ final class OrgController extends Controller
         }
         $jobs = JobQuery::fromFilters(['org' => $org['slug']])->fetch(50);
         $past = DB::all("SELECT id, slug, title, city, status, date_posted FROM jobs WHERE organisation_id = ? AND status IN ('expired','closed') ORDER BY date_posted DESC LIMIT 10", [$org['id']]);
-        $opps = DB::all("SELECT * FROM opportunities WHERE organisation_id = ? AND status = 'published' ORDER BY deadline LIMIT 10", [$org['id']]);
+        $opps = DB::all("SELECT * FROM opportunities WHERE organisation_id = ? AND status = 'published' AND (deadline IS NULL OR deadline >= UTC_TIMESTAMP()) ORDER BY (deadline IS NULL), deadline LIMIT 12", [$org['id']]);
         $crumbs = ['Home' => url('/'), 'Organisations' => url('organisations'), $org['name'] => null];
         $isNgo = (bool) preg_match('/ngo|non.?profit|charit|trust|foundation|society/i', (string) $org['org_type'] . ' ' . $org['name']);
         $ld = [Seo::breadcrumbLd($crumbs), array_filter([
@@ -75,7 +75,7 @@ final class OrgController extends Controller
                 'description' => Seo::fit('Explore career opportunities at ' . $org['name'] . '.' . ($n ? ' ' . $n . ' open ' . ($n === 1 ? 'vacancy' : 'vacancies') . ($places ? ' in ' . implode(', ', array_slice($places, 0, 3)) : '') . ($cats ? ', including ' . lcfirst_keep(implode(', ', array_slice(array_column($cats, 'name'), 0, 2))) . ' roles' : '') . '.' : ' Discover the organisation\'s latest NGO vacancies and development sector opportunities.'), 160),
                 'canonical' => url('organisations/' . $org['slug']),
                 // Indexed only with live jobs or a real description (no empty profile pages).
-                'robots' => ($n > 0 || $hasAbout) ? null : Seo::NOINDEX,
+                'robots' => ($n > 0 || $hasAbout || count($opps) >= 3) ? null : Seo::NOINDEX,
                 // Logos are small badges (at most 256 px): social previews use the site's full-size image; the logo is in the page's Organization data.
                 'image' => null,
             ],

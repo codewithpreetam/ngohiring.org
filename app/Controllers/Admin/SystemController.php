@@ -418,6 +418,29 @@ final class SystemController extends Base
             Audit::log('profile.2fa_disabled');
             $this->done('Two-factor authentication turned off.', admin_url('profile'));
         }
+        if ($action === 'avatar') {
+            $old = (string) ($me['avatar_url'] ?? '');
+            if (Request::str('remove', 2) === '1') {
+                \App\Services\Logos\LogoCache::forget($old ?: null);
+                DB::update('admin_users', ['avatar_url' => null, 'updated_at' => now_utc()], 'id = :id', ['id' => $me['id']]);
+                $this->done('Picture removed. The site icon shows instead.', admin_url('profile'));
+            }
+            $f = $_FILES['avatar'] ?? null;
+            $ext = strtolower(pathinfo((string) ($f['name'] ?? ''), PATHINFO_EXTENSION));
+            if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name']) || !in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true) || $f['size'] > 4 * 1048576) {
+                $this->done('Choose a PNG, JPG, WebP or GIF image under 4 MB.', admin_url('profile'), 'error');
+            }
+            $path = \App\Services\Logos\LogoCache::fromBytes((string) file_get_contents($f['tmp_name']), 'admin-' . $me['id']);
+            if (!$path) {
+                $this->done('That image could not be used (too small, or blank). Try another one, at least 40 pixels wide.', admin_url('profile'), 'error');
+            }
+            if ($old !== $path) {
+                \App\Services\Logos\LogoCache::forget($old ?: null);
+            }
+            DB::update('admin_users', ['avatar_url' => $path, 'updated_at' => now_utc()], 'id = :id', ['id' => $me['id']]);
+            Audit::log('profile.avatar');
+            $this->done('Profile picture saved.', admin_url('profile'));
+        }
         if ($action === 'details') {
             DB::update('admin_users', ['name' => Request::str('name', 120) ?: $me['name'], 'updated_at' => now_utc()], 'id = :id', ['id' => $me['id']]);
             $this->done('Profile updated.', admin_url('profile'));
