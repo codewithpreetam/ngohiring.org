@@ -15,7 +15,9 @@ final class ScraperController extends Base
 {
     public const METHODS = [
         'greenhouse' => 'Greenhouse job board API', 'lever' => 'Lever postings API', 'ashby' => 'Ashby job board API', 'jsonld' => 'Career pages with JobPosting JSON-LD',
-        'sitemap' => 'Sitemap → JobPosting JSON-LD', 'rss' => 'RSS/Atom feed (follows links to JSON-LD)', 'reliefweb' => 'ReliefWeb API',
+        'sitemap' => 'Sitemap → JobPosting JSON-LD (also Workday, SuccessFactors, Teamtailor)', 'rss' => 'RSS/Atom feed (follows links to JSON-LD)', 'reliefweb' => 'ReliefWeb API',
+        'oracle' => 'Oracle Recruiting Cloud API', 'workable' => 'Workable job board API', 'bamboohr' => 'BambooHR careers API',
+        'recruitee' => 'Recruitee offers API', 'personio' => 'Personio XML job feed',
     ];
     public const TYPES = ['employer' => 'Employer', 'government' => 'Government', 'multilateral' => 'Multilateral / UN', 'aggregator_api' => 'Aggregator API', 'other' => 'Other'];
     public const PERMS = ['unknown' => 'Unknown — treat as summary only', 'summary_only' => 'Summary + link only', 'full' => 'Full description permitted'];
@@ -29,6 +31,11 @@ final class ScraperController extends Base
         'sitemap' => '{"sitemap_url": "https://example.org/sitemap.xml", "url_pattern": "/jobs/"}',
         'rss' => '{"feed_url": "https://example.org/jobs/feed", "follow_links": true, "org_name": "Example NGO", "default_location": "Delhi, India"}',
         'reliefweb' => '{"appname": "your-approved-appname", "countries": ["India"], "limit": 50}',
+        'oracle' => '{"host": "hcri.fa.em2.oraclecloud.com", "site": "CX_1", "org_name": "Save the Children International", "org_website": "https://www.savethechildren.net"}',
+        'workable' => '{"account": "trocaire", "org_name": "Trócaire", "org_website": "https://www.trocaire.org"}',
+        'bamboohr' => '{"company": "actionaidinternational", "org_name": "ActionAid International", "org_website": "https://actionaid.org"}',
+        'recruitee' => '{"careers_host": "jobs.crisisgroup.org", "org_name": "International Crisis Group", "org_website": "https://www.crisisgroup.org"}',
+        'personio' => '{"company": "fsc", "org_name": "Forest Stewardship Council (FSC)", "org_website": "https://fsc.org", "default_country": "DE"}',
     ];
 
     public function sources(): void

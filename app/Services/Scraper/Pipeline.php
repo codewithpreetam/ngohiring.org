@@ -8,12 +8,17 @@ use App\Core\Http;
 use App\Core\Mailer;
 use App\Services\Scraper\Adapters\AdapterInterface;
 use App\Services\Scraper\Adapters\AshbyAdapter;
+use App\Services\Scraper\Adapters\BambooHrAdapter;
 use App\Services\Scraper\Adapters\GreenhouseAdapter;
 use App\Services\Scraper\Adapters\JsonLdAdapter;
 use App\Services\Scraper\Adapters\LeverAdapter;
+use App\Services\Scraper\Adapters\OracleAdapter;
+use App\Services\Scraper\Adapters\PersonioAdapter;
+use App\Services\Scraper\Adapters\RecruiteeAdapter;
 use App\Services\Scraper\Adapters\ReliefWebAdapter;
 use App\Services\Scraper\Adapters\RssAdapter;
 use App\Services\Scraper\Adapters\SitemapAdapter;
+use App\Services\Scraper\Adapters\WorkableAdapter;
 
 /**
  * Scheduled collection pipeline:
@@ -41,6 +46,11 @@ final class Pipeline
             'ashby' => new AshbyAdapter(),
             'rss' => new RssAdapter(),
             'reliefweb' => new ReliefWebAdapter(),
+            'oracle' => new OracleAdapter(),
+            'workable' => new WorkableAdapter(),
+            'bamboohr' => new BambooHrAdapter(),
+            'recruitee' => new RecruiteeAdapter(),
+            'personio' => new PersonioAdapter(),
             default => throw new \InvalidArgumentException('Unknown method ' . $method),
         };
     }
@@ -372,14 +382,15 @@ final class Pipeline
      */
     public static function withSourceEmployer(array $posting, array $source): array
     {
-        if (($source['source_type'] ?? '') !== 'employer') {
+        if (($source['source_type'] ?? '') !== 'employer' && empty($source['cfg']['use_org_name'])) {
             return $posting;
         }
         $name = trim((string) ($source['cfg']['org_name'] ?? $source['organisation'] ?? ''));
         $org = $posting['hiringOrganization'] ?? null;
         $has = is_array($org) ? trim((string) ($org['name'] ?? '')) !== '' : trim((string) $org) !== '';
-        if ($name !== '' && !$has) {
-            $posting['hiringOrganization'] = array_filter(['@type' => 'Organization', 'name' => $name, 'sameAs' => $source['cfg']['org_website'] ?? null]);
+        // "use_org_name": the source's own name always wins (for careers sites that write the employer as "icrc").
+        if ($name !== '' && (!$has || !empty($source['cfg']['use_org_name']))) {
+            $posting['hiringOrganization'] = array_filter(['@type' => 'Organization', 'name' => $name, 'sameAs' => $source['cfg']['org_website'] ?? (is_array($org) ? ($org['sameAs'] ?? null) : null)]);
         }
         return $posting;
     }

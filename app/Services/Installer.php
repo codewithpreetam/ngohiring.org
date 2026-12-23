@@ -154,8 +154,8 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
             DB::pdo()->exec($sql);
         }
         $mt = (string) DB::val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sources' AND COLUMN_NAME = 'method'");
-        if ($mt !== '' && !str_contains($mt, "'ashby'")) {
-            DB::pdo()->exec("ALTER TABLE sources MODIFY method ENUM('jsonld','sitemap','greenhouse','lever','ashby','rss','reliefweb') NOT NULL DEFAULT 'jsonld'");
+        if ($mt !== '' && !str_contains($mt, "'personio'")) {
+            DB::pdo()->exec("ALTER TABLE sources MODIFY method ENUM('jsonld','sitemap','greenhouse','lever','ashby','rss','reliefweb','oracle','workable','bamboohr','recruitee','personio') NOT NULL DEFAULT 'jsonld'");
             $changed++;
         }
         // SEO: page overrides, the SEO audit and the IndexNow queue (taken from schema.sql, so both stay in step).
@@ -209,8 +209,29 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
             DB::pdo()->exec("ALTER TABLE newsletter_campaigns MODIFY status ENUM('draft','scheduled','recurring','queued','sending','sent','cancelled') NOT NULL DEFAULT 'draft'");
             $changed++;
         }
+        // 23 Dec 2026: these Workday sources took India jobs only; they now take every job, worldwide. Only rows that still
+        // have the original India filter are changed, so a filter an admin set by hand is kept.
+        foreach ([
+            'Room to Read India (Workday careers site)' => 'Room to Read (Workday careers site)',
+            'PATH India (Workday careers site)' => 'PATH (Workday careers site)',
+            'Gates Foundation India (Workday careers site)' => 'Gates Foundation (Workday careers site)',
+            'World Vision International India (Workday careers site)' => 'World Vision International (Workday careers site)',
+            'FHI 360 India (Workday careers site)' => 'FHI 360 (Workday careers site)',
+        ] as $old => $new) {
+            $row = DB::one('SELECT id, config FROM sources WHERE name = ?', [$old]);
+            if (!$row || DB::val('SELECT 1 FROM sources WHERE name = ?', [$new])) {
+                continue;
+            }
+            $cfg = json_decode((string) $row['config'], true) ?: [];
+            if (($cfg['url_pattern'] ?? '') !== '/\/job\/[^\/]*India/') {
+                continue;
+            }
+            unset($cfg['url_pattern']);
+            DB::update('sources', ['name' => $new, 'config' => json_encode($cfg), 'updated_at' => now_utc()], 'id = :id', ['id' => $row['id']]);
+            $changed++;
+        }
         if ($changed) {
-            $out("Upgraded {$changed} column(s) for job seekers, spotlight, paused alerts, newsletter builder and page builder.");
+            $out("Upgraded {$changed} column(s) or source(s) for job seekers, spotlight, paused alerts, newsletter builder, page builder and job sources.");
         }
         DB::run('INSERT IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)', ['002_candidates', now_utc()]);
     }

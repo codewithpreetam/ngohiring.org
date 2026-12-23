@@ -25,6 +25,9 @@ final class JobPostingValidator
             $errors[] = 'Missing required property: title';
         } elseif (mb_strlen($title) > 250 || preg_match('#^https?://#i', $title)) {
             $errors[] = 'Invalid title';
+        } elseif (preg_match('/^\W*test\b|\bdo(n\W?t| not) apply\b|\btest (job|posting|position|vacancy)\b/i', $title)) {
+            // Employers sometimes leave a test posting live ("TEST (Don't Apply) – Lead People Operations Manager").
+            $errors[] = 'Test posting, not a real vacancy';
         }
 
         $desc = plain_text(html_entity_decode((string) (is_string($p['description'] ?? null) ? $p['description'] : ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));

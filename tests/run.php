@@ -81,6 +81,48 @@ $ash = (new App\Services\Scraper\Adapters\AshbyAdapter())->map([
 ok(($ash['employmentType'] ?? '') === 'FULL_TIME' && ($ash['_work_mode'] ?? '') === 'hybrid', 'Ashby: employment type and hybrid work mode mapped');
 ok(!isset($ash['baseSalary']), 'Ashby: pay hidden by the employer is not published');
 ok(V::validate($ash)['valid'], 'Ashby: mapped posting passes the Google validator');
+$longDesc = '<p>Lead the programme team, manage partners and budgets, and report to donors on results for children and families in the region.</p>';
+$ora = (new App\Services\Scraper\Adapters\OracleAdapter())->map([
+    'Id' => '17946', 'Title' => 'Programme Manager', 'ExternalDescriptionStr' => $longDesc, 'ExternalQualificationsStr' => '<p>Degree in a related field.</p>',
+    'ExternalPostedStartDate' => '2026-12-23T02:33:11+00:00', 'ExternalPostedEndDate' => '2027-01-06T23:59:00+00:00',
+    'PrimaryLocation' => 'Nairobi, Kenya', 'PrimaryLocationCountry' => 'KE', 'JobSchedule' => 'Full time',
+], ['cfg' => ['org_name' => 'Save the Children International']], 'https://x.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/17946');
+ok(($ora['jobLocation'][0]['address']['addressCountry'] ?? null) === 'KE' && ($ora['validThrough'] ?? '') === '2027-01-06T23:59:00+00:00', 'Oracle: country and closing date mapped');
+ok(str_contains((string) $ora['description'], 'Degree in a related field') && ($ora['employmentType'] ?? '') === 'FULL_TIME', 'Oracle: qualifications appended, schedule → FULL_TIME');
+ok(V::validate($ora)['valid'], 'Oracle: mapped posting passes the Google validator');
+$wk = (new App\Services\Scraper\Adapters\WorkableAdapter())->map([
+    'title' => 'Accountant', 'shortcode' => 'F8A13D5CB4', 'url' => 'https://apply.workable.com/j/F8A13D5CB4', 'published_on' => '2026-12-10', 'description' => $longDesc,
+    'telecommuting' => false, 'locations' => [['country' => 'Somalia', 'countryCode' => 'SO', 'city' => 'Dollow', 'region' => 'Gedo', 'hidden' => false]],
+], ['cfg' => ['org_name' => 'Trócaire']]);
+ok(($wk['jobLocation'][0]['address']['addressCountry'] ?? null) === 'SO' && V::validate($wk)['valid'], 'Workable: location mapped and posting valid');
+$bh = (new App\Services\Scraper\Adapters\BambooHrAdapter())->map([
+    'id' => '71', 'jobOpeningName' => 'Campaigner, Brazil', 'description' => $longDesc, 'datePosted' => '2026-12-14', 'employmentStatusLabel' => 'Contractor',
+    'location' => ['city' => null, 'state' => null], 'atsLocation' => ['country' => 'Brazil'], 'locationType' => '2',
+], ['cfg' => ['org_name' => '350.org']], 'https://350.bamboohr.com/careers/71');
+ok(($bh['employmentType'] ?? '') === 'CONTRACTOR' && ($bh['_work_mode'] ?? '') === 'hybrid' && V::validate($bh)['valid'], 'BambooHR: type, hybrid mode and validity');
+ok(in_array('Test posting, not a real vacancy', V::validate(['title' => "TEST( Don't Apply) – Lead People Operations Manager"] + $wk)['errors'], true), 'test postings are rejected');
+ok(V::validate(['title' => 'Testing and Evaluation Officer'] + $wk)['valid'], 'a real job about testing is kept');
+$md = App\Services\Scraper\JsonLd::jobPostings('<div itemscope itemtype="http://schema.org/JobPosting"><h1 itemprop="title">Finance Graduate Intern</h1>'
+    . '<span itemprop="jobLocation" itemscope itemtype="http://schema.org/Place"><span itemprop="address" itemscope itemtype="http://schema.org/PostalAddress"><meta itemprop="streetAddress" content="harare, Zimbabwe"></span></span>'
+    . '<meta itemprop="datePosted" content="Fri Dec 18 00:00:00 UTC 2026"><meta itemprop="hiringOrganization" content="Plan International">'
+    . '<div itemprop="description"><p>' . str_repeat('Support the finance team with payments, reconciliations and reports. ', 3) . '</p></div></div>');
+ok(count($md) === 1 && ($md[0]['jobLocation'][0]['address']['addressCountry'] ?? null) === 'ZW' && str_starts_with((string) ($md[0]['datePosted'] ?? ''), '2026-12-18') && V::validate($md[0])['valid'], 'SuccessFactors microdata JobPosting is read (country, date, valid)');
+$fx = App\Services\Scraper\Pipeline::withSourceEmployer(['hiringOrganization' => ['name' => 'icrc']], ['source_type' => 'employer', 'cfg' => ['org_name' => 'ICRC', 'use_org_name' => true]]);
+ok(($fx['hiringOrganization']['name'] ?? '') === 'ICRC', 'use_org_name replaces the employer name written on the page');
+$rc = (new App\Services\Scraper\Adapters\RecruiteeAdapter())->map(['id' => 1, 'title' => 'Senior Adviser, Europe', 'description' => $longDesc, 'published_at' => '2026-12-16 10:40:48 UTC',
+    'careers_url' => 'https://jobs.crisisgroup.org/o/x', 'employment_type_code' => 'fulltime_permanent', 'locations' => [['city' => 'Brussels', 'country' => 'Belgium', 'country_code' => 'BE']]], ['cfg' => ['org_name' => 'International Crisis Group']]);
+ok(($rc['employmentType'] ?? '') === 'FULL_TIME' && ($rc['jobLocation'][0]['address']['addressCountry'] ?? null) === 'BE' && V::validate($rc)['valid'], 'Recruitee: type, country and validity');
+$px = (new App\Services\Scraper\Adapters\PersonioAdapter())->map(simplexml_load_string('<position><id>7</id><office>Leiden</office><name>Programme Specialist</name><jobDescriptions><jobDescription><name>Your mission</name><value><![CDATA[' . $longDesc . ']]></value></jobDescription></jobDescriptions><employmentType>permanent</employmentType><schedule>full-time</schedule><createdAt>2026-06-18T09:00:00+00:00</createdAt></position>'),
+    ['cfg' => ['org_name' => 'IKEA Foundation', 'default_country' => 'NL']], 'https://x.jobs.personio.com/job/7');
+ok(($px['jobLocation'][0]['address']['addressCountry'] ?? null) === 'NL' && ($px['employmentType'] ?? '') === 'FULL_TIME' && V::validate($px)['valid'], 'Personio: default country, type and validity');
+foreach (require BASE_PATH . '/database/sources.php' as $s) {
+    App\Services\Scraper\Pipeline::adapter($s['method']);
+    if (!is_array(json_decode($s['config'], true))) {
+        ok(false, 'source config is JSON: ' . $s['name']);
+    }
+}
+$names = array_column(require BASE_PATH . '/database/sources.php', 'name');
+ok(count($names) === count(array_unique($names)), 'every source in database/sources.php has its own name (' . count($names) . ' sources)');
 $noOrg = $validJob; unset($noOrg['hiringOrganization']);
 $filled = App\Services\Scraper\Pipeline::withSourceEmployer($noOrg, ['source_type' => 'employer', 'organisation' => 'PATH', 'cfg' => ['org_name' => 'PATH']]);
 ok(($filled['hiringOrganization']['name'] ?? '') === 'PATH', 'employer career site: missing employer name taken from the source');

@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS sources (
   base_url VARCHAR(500) NOT NULL,
   careers_url VARCHAR(500) NULL,
   source_type ENUM('employer','government','multilateral','aggregator_api','other') NOT NULL DEFAULT 'employer',
-  method ENUM('jsonld','sitemap','greenhouse','lever','ashby','rss','reliefweb') NOT NULL DEFAULT 'jsonld',
+  method ENUM('jsonld','sitemap','greenhouse','lever','ashby','rss','reliefweb','oracle','workable','bamboohr','recruitee','personio') NOT NULL DEFAULT 'jsonld',
   config TEXT NULL COMMENT 'JSON adapter configuration',
   allowed_hosts VARCHAR(500) NULL,
   terms_notes TEXT NULL,
