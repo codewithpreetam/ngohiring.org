@@ -1332,3 +1332,6 @@ img,video,iframe,svg{max-width:100%}
 .org-logo--xs{width:32px;height:32px;border-radius:9px;font-size:.7rem}
 .org-logo--xs img{padding:3px}
 .opp-by{display:flex;align-items:center;gap:12px;margin-top:4px}
+
+/* Longer homepage heading: a little smaller so it stays at three or four lines */
+.hero h1.hero-h1--xl{font-size:clamp(1.9rem,1.2rem + 2.6vw,3.3rem);line-height:1.08}

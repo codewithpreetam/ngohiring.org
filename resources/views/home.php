@@ -42,7 +42,7 @@ if (!$inIndia) {
   <div class="container hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span><?= $stats['jobs'] > 0 ? number_format($stats['jobs']) . ' live jobs' : 'New opportunities' ?><?= !empty($stats['week']) ? ' · <a href="' . e(url('jobs', ['posted' => 7])) . '">' . number_format($stats['week']) . ' new this week</a>' : '' ?><span class="eyebrow__more"> · updated twice daily</span></span>
-      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO &amp; development jobs across Asia &amp; <span class="hl">the world<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
+      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long hero-h1--xl">NGO Jobs, Global Social Sector Careers &amp; International Non-Profit Opportunities <span class="hl">Worldwide<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
       <p class="lead">Jobs, fellowships and grants from NGOs, foundations, CSR teams and UN agencies, in one place. Every listing links to the organisation's own site.</p>
       <?php
       // One search for everything: Jobs (default), internships and every opportunity type.
