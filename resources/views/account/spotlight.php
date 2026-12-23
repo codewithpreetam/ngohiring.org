@@ -26,7 +26,7 @@ $price = CS::spotlightPrice(); $priceTxt = CS::spotlightPriceText(); $days = CS:
             <li>Pause or hide your profile any time</li>
           </ul>
         </div>
-        <div class="spot-price"><small>Spotlight for <?= (int) $days ?> days</small><b><?= e($priceTxt) ?></b><?php if ($sh = App\Services\Pricing::hint('spotlight')): ?><small><?= e($sh) ?></small><?php endif; ?><small>one-time · no auto-renewal</small><?php if (price_note() !== ''): ?><small><?= e(price_note()) ?></small><?php endif; ?></div>
+        <div class="spot-price"><small>Spotlight for <?= (int) $days ?> days</small><?php [$sd, $sn] = App\Services\Pricing::display('spotlight'); ?><b><?= e($sd) ?></b><?php if ($sn): ?><small><?= e($sn) ?></small><?php endif; ?><small>one-time · no auto-renewal</small><?php if (price_note() !== ''): ?><small><?= e(price_note()) ?></small><?php endif; ?></div>
       </div>
 
       <?php if ($missing): ?>
@@ -54,7 +54,7 @@ $price = CS::spotlightPrice(); $priceTxt = CS::spotlightPriceText(); $days = CS:
         <form class="acc-card" method="post" action="<?= e(url('account/spotlight')) ?>">
           <?= csrf_field() ?><input type="hidden" name="action" value="buy">
           <h2><?= $live ? 'Extend your spotlight' : 'Get spotlighted' ?></h2>
-          <label class="check"><input type="checkbox" name="consent" value="1" required> <span>I agree that my name, photo, headline, city, experience, skills and summary will be shown publicly, and my CV, email and phone will be visible to signed-in users of <?= e(setting('site_name', 'NGO Hiring')) ?>, for the spotlight period.</span></label>
+          <label class="check"><input type="checkbox" name="consent" value="1" required> <span>I agree that my name, photo, headline, city, experience, skills and summary will be shown publicly, and my full profile, CV link, email and phone will be visible to signed-in users of <?= e(setting('site_name', 'NGO Hiring')) ?>, for the spotlight period.</span></label>
           <button class="btn btn--primary btn--lg" type="submit" style="margin-top:12px"><?= icon('star') ?> Continue · <?= e($priceTxt) ?></button>
         </form>
       <?php endif; ?>

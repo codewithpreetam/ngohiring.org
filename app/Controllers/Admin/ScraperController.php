@@ -43,7 +43,43 @@ final class ScraperController extends Base
         $this->auth('sources.manage');
         $sources = DB::all('SELECT s.*, (SELECT COUNT(*) FROM job_sources js JOIN jobs j ON j.id = js.job_id WHERE js.source_id = s.id AND j.status = \'published\') live,
             (SELECT COUNT(*) FROM raw_jobs r WHERE r.source_id = s.id AND r.validation_status = \'invalid\') invalid FROM sources s ORDER BY s.enabled DESC, s.name');
-        $this->view('scraper/sources', ['sources' => $sources], 'Job sources');
+        $requests = DB::all("SELECT * FROM source_requests WHERE status = 'pending' ORDER BY id");
+        foreach ($requests as &$r) {
+            $r['detected'] = \App\Services\CareersPage::detect((string) $r['careers_url'], (string) $r['organisation'], $r['website'] ?: null)['method'];
+            $r['existing'] = \App\Services\CareersPage::existingSource((string) $r['careers_url']);
+        }
+        unset($r);
+        $this->view('scraper/sources', ['sources' => $sources, 'requests' => $requests], 'Job sources');
+    }
+
+    /** Approve a submitted careers page: it becomes an enabled source, and a first test run shows what it finds. */
+    public function requestApprove(array $p): void
+    {
+        $me = $this->auth('sources.manage');
+        $r = DB::one("SELECT * FROM source_requests WHERE id = ? AND status = 'pending'", [(int) $p['id']]);
+        if (!$r) {
+            $this->done('That request was already handled.', admin_url('sources'), 'error');
+        }
+        $sid = \App\Services\CareersPage::approve($r, (int) $me['id']);
+        Audit::log('source.request_approve', 'source', $sid, ['request' => (int) $r['id']]);
+        @set_time_limit(120);
+        $s = DB::one('SELECT * FROM sources WHERE id = ?', [$sid]);
+        $_SESSION['source_test'][$sid] = (new Pipeline())->test($s, 5);
+        \App\Core\Mailer::send((string) $r['email'], 'Your careers page is connected to ' . setting('site_name', 'NGO Hiring'),
+            \App\Core\Mailer::template('Your jobs will now appear on ' . setting('site_name', 'NGO Hiring'),
+                '<p>Hello ' . e((string) $r['name']) . ',</p><p>We have connected the careers page of <strong>' . e((string) $r['organisation']) . '</strong>. New vacancies you publish there will appear on ' . e(setting('site_name', 'NGO Hiring')) . ' automatically, usually within a few hours, and every listing links back to your own page for applications.</p>'
+                . '<p>They are also shared on Development Wala\'s job board, WhatsApp channel and social media, free of charge.</p>'));
+        \App\Core\PageCache::flush();
+        flash('success', 'Approved. The source is enabled; the test below shows what it finds. If it finds nothing, adjust the settings (for example a link pattern) and test again.');
+        redirect(admin_url('sources/' . $sid . '/edit#test'));
+    }
+
+    public function requestReject(array $p): void
+    {
+        $me = $this->auth('sources.manage');
+        DB::run("UPDATE source_requests SET status = 'rejected', decided_by = ?, decided_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'", [$me['id'], now_utc(), now_utc(), (int) $p['id']]);
+        Audit::log('source.request_reject', 'source_request', (int) $p['id']);
+        $this->done('Request declined.', admin_url('sources') . '#requests');
     }
 
     public function sourceEdit(array $p): void

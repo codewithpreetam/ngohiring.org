@@ -21,7 +21,7 @@ final class CandidateService
         'application_review' => ['Fellowship application review', 'Feedback on your fellowship or grant application before you submit it.', 'star'],
     ];
 
-    public const SPOTLIGHT_FIELDS = ['headline' => 'Headline', 'city' => 'City', 'bio' => 'About you', 'skills' => 'Skills', 'cv_path' => 'CV'];
+    public const SPOTLIGHT_FIELDS = ['headline' => 'Headline', 'city' => 'City', 'bio' => 'Professional summary', 'skills' => 'Skills', 'employment' => 'Employment or internships'];
 
     /** Spotlight price for the visitor's price tier, or for a tier or currency given (see Pricing). */
     public static function spotlightPrice(?string $tier = null): float
@@ -48,10 +48,10 @@ final class CandidateService
     public static function completeness(array $c): array
     {
         $fields = ['headline' => 'Headline', 'phone' => 'Phone number', 'city' => 'City', 'experience_years' => 'Experience', 'preferred_categories' => 'Preferred job areas',
-            'preferred_locations' => 'Preferred locations', 'skills' => 'Skills', 'bio' => 'About you', 'education' => 'Education', 'cv_path' => 'CV upload', 'photo_url' => 'Profile photo', 'linkedin_url' => 'LinkedIn'];
+            'preferred_locations' => 'Preferred locations', 'skills' => 'Skills', 'bio' => 'Professional summary', 'employment' => 'Employment', 'education_list' => 'Education', 'languages_list' => 'Languages', 'job_prefs' => 'Job preferences', 'linkedin_url' => 'LinkedIn'];
         $missing = [];
         foreach ($fields as $k => $label) {
-            if ($c[$k] === null || $c[$k] === '') {
+            if (($c[$k] ?? null) === null || $c[$k] === '') {
                 $missing[$k] = $label;
             }
         }

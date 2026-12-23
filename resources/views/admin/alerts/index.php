@@ -17,8 +17,8 @@
 </div>
 <form class="toolbar" method="get">
   <input class="in grow" type="search" name="q" value="<?= e($f['q']) ?>" placeholder="Search name, email or phone">
-  <select class="in" name="status"><option value="">Any status</option><?php foreach (['pending_payment' => 'Awaiting payment', 'active' => 'Active', 'paused' => 'Paused', 'expired' => 'Expired', 'cancelled' => 'Cancelled'] as $k => $l): ?><option value="<?= $k ?>" <?= $f['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
-  <select class="in" name="plan"><option value="">Any plan</option><option value="weekly" <?= $f['plan'] === 'weekly' ? 'selected' : '' ?>>Weekly pass</option><option value="monthly" <?= $f['plan'] === 'monthly' ? 'selected' : '' ?>>Monthly pass</option></select>
+  <select class="in" name="status"><option value="">Any status</option><?php foreach (['unconfirmed' => 'Awaiting email confirmation', 'pending_payment' => 'Awaiting payment', 'active' => 'Active', 'paused' => 'Paused', 'expired' => 'Expired', 'cancelled' => 'Cancelled'] as $k => $l): ?><option value="<?= $k ?>" <?= $f['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
+  <select class="in" name="plan"><option value="">Any plan</option><option value="free" <?= $f['plan'] === 'free' ? 'selected' : '' ?>>Free alert</option><option value="weekly" <?= $f['plan'] === 'weekly' ? 'selected' : '' ?>>Weekly pass</option><option value="monthly" <?= $f['plan'] === 'monthly' ? 'selected' : '' ?>>Monthly pass</option></select>
   <button class="btn" type="submit">Filter</button>
   <a class="btn" href="<?= e(admin_url('alerts?' . http_build_query(array_filter($f) + ['export' => 1]))) ?>"><?= icon('arrow-down') ?> Export CSV</a>
 </form>

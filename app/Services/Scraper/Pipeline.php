@@ -424,9 +424,13 @@ final class Pipeline
             return null;
         }
         $slug = slugify($name, 150);
-        $id = DB::val('SELECT id FROM organisations WHERE slug = ?', [$slug]);
-        if ($id) {
-            return (int) $id;
+        $row = DB::one('SELECT id, website FROM organisations WHERE slug = ?', [$slug]);
+        if ($row) {
+            // An organisation first seen without its website gets it from a later job (used for its logo).
+            if (empty($row['website']) && is_string($website) && ($site = \App\Core\Sanitizer::url($website))) {
+                DB::run('UPDATE organisations SET website = ?, logo_checked_at = NULL, updated_at = ? WHERE id = ? AND (website IS NULL OR website = \'\')', [$site, now_utc(), $row['id']]);
+            }
+            return (int) $row['id'];
         }
         $now = now_utc();
         return DB::insert('organisations', [

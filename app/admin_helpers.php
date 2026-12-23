@@ -18,7 +18,7 @@ function a_status(string $status): string
     $map = [
         'published' => 'green', 'active' => 'green', 'success' => 'green', 'subscribed' => 'green', 'sent' => 'green', 'paid' => 'green', 'valid' => 'green', 'merged' => 'green', 'actioned' => 'green', 'replied' => 'green',
         'draft' => 'grey', 'archived' => 'grey', 'dismissed' => 'grey', 'unsubscribed' => 'grey', 'cancelled' => 'grey', 'read' => 'grey', 'reviewed' => 'grey',
-        'review' => 'orange', 'pending' => 'orange', 'pending_payment' => 'orange', 'queued' => 'orange', 'sending' => 'orange', 'partial' => 'orange', 'running' => 'orange', 'new' => 'orange', 'created' => 'orange', 'manual' => 'blue',
+        'review' => 'orange', 'pending' => 'orange', 'pending_payment' => 'orange', 'unconfirmed' => 'orange', 'queued' => 'orange', 'sending' => 'orange', 'partial' => 'orange', 'running' => 'orange', 'new' => 'orange', 'created' => 'orange', 'manual' => 'blue',
         'scheduled' => 'blue', 'paused' => 'blue', 'contacted' => 'blue', 'completed' => 'green', 'none' => 'grey', 'expired' => 'red', 'closed' => 'red', 'failed' => 'red', 'invalid' => 'red', 'spam' => 'red', 'bounced' => 'red', 'skipped' => 'grey', 'error' => 'red', 'warning' => 'orange', 'info' => 'blue', 'debug' => 'grey',
     ];
     return '<span class="st st--' . ($map[$status] ?? 'grey') . '">' . e(ucwords(str_replace('_', ' ', $status))) . '</span>';

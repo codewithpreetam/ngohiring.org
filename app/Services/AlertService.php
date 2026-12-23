@@ -6,10 +6,11 @@ namespace App\Services;
 use App\Core\DB;
 use App\Core\Mailer;
 
-/** Paid opportunity alerts: plans, activation and digest delivery. */
+/** Opportunity alerts: a free weekly alert, paid passes, activation and digest delivery. */
 final class AlertService
 {
     public const PLANS = [
+        'free' => ['label' => 'Free weekly alert', 'days' => 3650, 'setting' => null, 'default' => 0],
         'weekly' => ['label' => 'Weekly Pass', 'days' => 7, 'setting' => 'alerts_price_weekly', 'default' => 49],
         'monthly' => ['label' => 'Monthly Pass', 'days' => 30, 'setting' => 'alerts_price_monthly', 'default' => 149],
     ];
@@ -19,12 +20,15 @@ final class AlertService
     /** Price of a plan for the visitor's price tier, or for a tier (IN, LOW, STD) or currency given (see Pricing). */
     public static function price(string $plan, ?string $tier = null): float
     {
-        return isset(self::PLANS[$plan]) ? Pricing::amount('alerts_' . $plan, $tier) : 0.0;
+        return isset(self::PLANS[$plan]) && $plan !== 'free' ? Pricing::amount('alerts_' . $plan, $tier) : 0.0;
     }
 
     /** "₹49", "$3" or "$1.50". */
     public static function priceText(string $plan, ?string $tier = null): string
     {
+        if ($plan === 'free') {
+            return 'Free';
+        }
         return isset(self::PLANS[$plan]) ? Pricing::text('alerts_' . $plan, $tier) : '';
     }
 
@@ -39,9 +43,13 @@ final class AlertService
         DB::update('job_alerts', ['status' => 'active', 'starts_at' => $now, 'expires_at' => gmdate('Y-m-d H:i:s', time() + $days * 86400), 'updated_at' => $now], 'id = :id', ['id' => $alertId]);
         Mailer::send($a['email'], 'Your ' . setting('site_name', 'NGO Hiring') . ' opportunity alerts are active', Mailer::template(
             'You\'re all set, ' . $a['name'] . '!',
-            '<p>Your <strong>' . e(self::PLANS[$a['plan']]['label'] ?? $a['plan']) . '</strong> is active until <strong>' . e(format_date(gmdate('Y-m-d H:i:s', time() + $days * 86400), 'j M Y')) . '</strong>.</p>'
+            ($a['plan'] === 'free'
+                ? '<p>Your <strong>free weekly alert</strong> is on. Every week you will get new opportunities matching your preferences, until you stop it.</p>'
+                    . '<p>Want new jobs every day, or monthly round-ups of grants and fellowships? <a href="' . e(url('job-alerts')) . '?plan=monthly#subscribe">See the alert passes</a>.</p>'
+                    . '<p><a href="' . e(url('job-alerts/manage/' . $a['token'])) . '">Manage or stop your alert</a></p>'
+                : '<p>Your <strong>' . e(self::PLANS[$a['plan']]['label'] ?? $a['plan']) . '</strong> is active until <strong>' . e(format_date(gmdate('Y-m-d H:i:s', time() + $days * 86400), 'j M Y')) . '</strong>.</p>'
             . '<p>You will receive a ' . e(strtolower(self::FREQUENCIES[$a['frequency']] ?? 'digest')) . ' of new opportunities matching your preferences.</p>'
-            . '<p><a href="' . e(url('job-alerts/manage/' . $a['token'])) . '">Manage your alert</a></p>' . ($note ? '<p>' . e($note) . '</p>' : '')
+            . '<p><a href="' . e(url('job-alerts/manage/' . $a['token'])) . '">Manage your alert</a></p>') . ($note ? '<p>' . e($note) . '</p>' : '')
         ));
     }
 

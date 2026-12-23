@@ -39,13 +39,13 @@ if (!$inIndia) {
 <section class="hero hero--home">
   <div class="container hero-grid">
     <div>
-      <span class="eyebrow"><span class="dot"></span><?= $stats['jobs'] > 0 ? number_format($stats['jobs']) . ' live opportunities' : 'New opportunities' ?> · updated twice daily</span>
-      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO Jobs in India &amp; Live International Social Sector <span class="hl">Careers<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
-      <p class="lead"><?= e(App\Controllers\HomeController::DESCRIPTION) ?></p>
+      <span class="eyebrow"><span class="dot"></span><?= $stats['jobs'] > 0 ? number_format($stats['jobs']) . ' live jobs' : 'New opportunities' ?><?= !empty($stats['week']) ? ' · <a href="' . e(url('jobs', ['posted' => 7])) . '">' . number_format($stats['week']) . ' new this week</a>' : '' ?><span class="eyebrow__more"> · updated twice daily</span></span>
+      <?php $ovH1 = App\Services\Seo::h1(''); if ($ovH1 !== ''): ?><h1 class="hero-h1--long"><?= e($ovH1) ?></h1><?php else: ?><h1 class="hero-h1--long">NGO jobs in India &amp; <span class="hl">worldwide<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15C50 5 150 3 197 11"/></svg></span></h1><?php endif; ?>
+      <p class="lead">Jobs, fellowships and grants from NGOs, foundations, CSR teams and UN agencies, in one place. Every listing links to the organisation's own site.</p>
       <form class="search-box" action="<?= e(url('jobs')) ?>" method="get" role="search" data-search>
         <div class="search-field">
           <?= icon('search') ?><label for="hq" class="sr-only">Job title, skill or organisation</label>
-          <input id="hq" name="q" type="search" placeholder="Job title, skill or organisation" autocomplete="off" data-suggest="keyword">
+          <input id="hq" name="q" type="search" placeholder="Job title or organisation" autocomplete="off" data-suggest="keyword">
           <div class="suggest" role="listbox"></div>
         </div>
         <div class="search-field">
@@ -54,13 +54,19 @@ if (!$inIndia) {
           <div class="suggest" role="listbox"></div>
         </div>
         <button class="btn btn--primary btn--lg" type="submit"><?= icon('search') ?> Search jobs</button>
+        <div class="search-filters">
+          <label class="sf"><span class="sr-only">Job type</span><select name="type[]" class="sf__sel"><option value="">Any job type</option><?php foreach (App\Services\JobQuery::TYPES as $k => $l): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf"><span class="sr-only">Experience</span><select name="exp" class="sf__sel"><option value="">Any experience</option><?php foreach (App\Services\JobQuery::EXPERIENCE as $k => [$l]): ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf"><span class="sr-only">Posted</span><select name="posted" class="sf__sel"><option value="">Posted any time</option><?php foreach (App\Services\JobQuery::POSTED as $k => $l): ?><option value="<?= e((string) $k) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+          <label class="sf sf--check"><input type="checkbox" name="mode[]" value="remote"> <span>Remote only</span></label>
+        </div>
       </form>
       <?php if ($popular): ?><div class="popular"><span>Popular:</span><?php foreach ($popular as [$l, $h]): ?><a class="chip" href="<?= e($h) ?>"><?= $l ?></a><?php endforeach; ?></div><?php endif; ?>
     </div>
     <div class="hero-art" aria-hidden="true">
       <?php partial('partials/hero-photo', ['photo' => 'professional', 'eager' => true]); ?>
       <div class="float-card float-card--a"><span class="ico" style="background:var(--green-50);color:var(--green)"><?= icon('check-circle') ?></span><span><strong>Verified sources</strong><small>Direct employer links</small></span></div>
-      <div class="float-card float-card--b"><span class="ico" style="background:var(--orange-50);color:var(--orange)"><?= icon('bell') ?></span><span><strong>Alerts from <?= e(AlertService::priceText('weekly')) ?></strong><small>Daily, weekly or monthly</small></span></div>
+      <div class="float-card float-card--b"><span class="ico" style="background:var(--orange-50);color:var(--orange)"><?= icon('bell') ?></span><span><strong>Free job alerts</strong><small>Weekly, by email</small></span></div>
     </div>
   </div>
   <div class="container">
@@ -73,10 +79,12 @@ if (!$inIndia) {
   </div>
 </section>
 
+<div class="container banner-wrap"><?= App\Services\Promotions::carousel() ?></div>
+
 <?php if ($everOrgs): ?>
 <section class="org-band" aria-labelledby="org-band-title">
   <div class="container">
-    <p class="org-band__title" id="org-band-title">Organisations that have hired through <?= e(setting('site_name', 'NGO Hiring')) ?></p>
+    <p class="org-band__title" id="org-band-title">Organisations with jobs on <?= e(setting('site_name', 'NGO Hiring')) ?></p>
   </div>
   <div class="marquee marquee--band">
     <div class="marquee__track">
@@ -271,6 +279,15 @@ if (!$inIndia) {
   </div>
 </section>
 
+<?php partial('partials/dw-reach', ['compact' => true]); ?>
+
+<section class="section" id="for-employers">
+  <div class="container">
+    <div class="sec-head" data-reveal><div><span class="kicker">For employers</span><h2>List your jobs on <?= e(setting('site_name', 'NGO Hiring')) ?>, free</h2><p>Connect your careers page once, or post on Development Wala if you don’t have one.</p></div></div>
+    <?php partial('partials/employer-connect', ['fid' => 'home-cp']); ?>
+  </div>
+</section>
+
 <section class="section section--white">
   <div class="container">
     <div class="sec-head" data-reveal>
@@ -278,25 +295,27 @@ if (!$inIndia) {
     </div>
     <div class="grid grid-3" data-reveal-stagger>
       <div class="price-card">
+        <h3>Free alert</h3>
+        <div class="price">Free <small>/ always</small></div>
+        <ul class="ticks"><li><?= icon('check') ?>Weekly email of new matches</li><li><?= icon('check') ?>Filter by position, cause, city &amp; experience</li><li><?= icon('check') ?>Stop any time with one click</li></ul>
+        <a class="btn btn--primary btn--block" href="<?= e(url('job-alerts')) ?>?plan=free#subscribe">Start free alert</a>
+      </div>
+      <div class="price-card">
         <h3>Weekly Pass</h3>
-        <div class="price"><?= e(AlertService::priceText('weekly')) ?> <small>/ 7 days</small></div>
-        <?php if ($h = App\Services\Pricing::hint('alerts_weekly')): ?><p class="small muted price-hint"><?= e($h) ?></p><?php endif; ?>
-        <ul class="ticks"><li><?= icon('check') ?>Daily or weekly email digest</li><li><?= icon('check') ?>Filter by cause, city &amp; experience</li><li><?= icon('check') ?>Jobs, internships &amp; fellowships</li></ul>
+        <?php [$pd, $pn] = App\Services\Pricing::display('alerts_weekly'); ?>
+        <div class="price"><?= e($pd) ?> <small>/ 7 days</small></div>
+        <?php if ($pn): ?><p class="small muted price-hint"><?= e($pn) ?></p><?php endif; ?>
+        <ul class="ticks"><li><?= icon('check') ?>Daily emails, not just weekly</li><li><?= icon('check') ?>Filter by cause, city &amp; experience</li><li><?= icon('check') ?>Jobs, internships &amp; fellowships</li></ul>
         <a class="btn btn--ghost btn--block" href="<?= e(url('job-alerts')) ?>?plan=weekly#subscribe">Choose weekly</a>
       </div>
       <div class="price-card price-card--pop">
         <span class="tag"><?= ($sv = App\Services\Pricing::monthlySaving()) ? 'Save ' . $sv . '%' : 'Most features' ?></span>
         <h3>Monthly Pass</h3>
-        <div class="price"><?= e(AlertService::priceText('monthly')) ?> <small>/ 30 days</small></div>
-        <?php if ($h = App\Services\Pricing::hint('alerts_monthly')): ?><p class="small muted price-hint"><?= e($h) ?></p><?php endif; ?>
+        <?php [$pd, $pn] = App\Services\Pricing::display('alerts_monthly'); ?>
+        <div class="price"><?= e($pd) ?> <small>/ 30 days</small></div>
+        <?php if ($pn): ?><p class="small muted price-hint"><?= e($pn) ?></p><?php endif; ?>
         <ul class="ticks"><li><?= icon('check') ?>Daily, weekly or monthly digest</li><li><?= icon('check') ?>All opportunity types incl. grants &amp; schemes</li><li><?= icon('check') ?>Priority alerts for closing-soon roles</li></ul>
         <a class="btn btn--primary btn--block" href="<?= e(url('job-alerts')) ?>?plan=monthly#subscribe">Choose monthly</a>
-      </div>
-      <div class="price-card" style="background:var(--cream)">
-        <h3>For organisations</h3>
-        <p class="muted">Hiring for your NGO, foundation or CSR team? Reach thousands of development professionals.</p>
-        <ul class="ticks"><li><?= icon('check') ?>Featured job listings</li><li><?= icon('check') ?>Recruitment &amp; headhunting</li><li><?= icon('check') ?>Newsletter &amp; banner advertising</li></ul>
-        <a class="btn btn--accent btn--block" href="<?= e(url('services')) ?>">Hire with us</a>
       </div>
     </div>
   </div>

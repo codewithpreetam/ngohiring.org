@@ -1,6 +1,6 @@
 <?php
 use App\Services\AlertService;
-$statusChip = ['active' => 'chip--green', 'pending_payment' => 'chip--orange', 'expired' => '', 'cancelled' => 'chip--red'][$a['status']] ?? '';
+$statusChip = ['active' => 'chip--green', 'pending_payment' => 'chip--orange', 'unconfirmed' => 'chip--orange', 'expired' => '', 'cancelled' => 'chip--red'][$a['status']] ?? '';
 ?>
 <section class="section">
   <div class="container" style="max-width:720px">
@@ -15,7 +15,7 @@ $statusChip = ['active' => 'chip--green', 'pending_payment' => 'chip--orange', '
       <div class="facts">
         <div class="fact"><?= icon('bell') ?><div><small>Plan</small><b><?= e(AlertService::PLANS[$a['plan']]['label'] ?? $a['plan']) ?></b></div></div>
         <div class="fact"><?= icon('clock') ?><div><small>Frequency</small><b><?= e(AlertService::FREQUENCIES[$a['frequency']] ?? $a['frequency']) ?></b></div></div>
-        <div class="fact"><?= icon('calendar') ?><div><small>Valid until</small><b><?= $a['expires_at'] ? e(format_date($a['expires_at'], 'j M Y')) : '—' ?></b></div></div>
+        <div class="fact"><?= icon('calendar') ?><div><small>Valid until</small><b><?= $a['plan'] === 'free' ? 'Until you stop it' : ($a['expires_at'] ? e(format_date($a['expires_at'], 'j M Y')) : '—') ?></b></div></div>
         <div class="fact"><?= icon('mail') ?><div><small>Emails sent</small><b><?= (int) $a['sent_count'] ?></b></div></div>
       </div>
       <h2 style="font-size:1.1rem">Preferences</h2>
@@ -45,7 +45,7 @@ $statusChip = ['active' => 'chip--green', 'pending_payment' => 'chip--orange', '
           <?= public_form_guard('alert-manage') ?>
           <input type="hidden" name="action" value="frequency">
           <div class="field" style="margin:0"><label for="mf">Change frequency</label>
-            <select class="select" id="mf" name="frequency"><?php foreach (AlertService::FREQUENCIES as $k => $l): if ($a['plan'] === 'weekly' && $k === 'monthly') continue; ?><option value="<?= e($k) ?>" <?= $a['frequency'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+            <select class="select" id="mf" name="frequency"><?php foreach (AlertService::FREQUENCIES as $k => $l): if (($a['plan'] === 'weekly' && $k === 'monthly') || ($a['plan'] === 'free' && $k !== 'weekly')) continue; ?><option value="<?= e($k) ?>" <?= $a['frequency'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
           <button class="btn btn--ghost" type="submit">Update</button>
         </form>
       <?php endif; ?>

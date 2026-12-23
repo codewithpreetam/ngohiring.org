@@ -2,12 +2,12 @@
 use App\Services\AlertService;
 use App\Services\JobQuery;
 
-$plan = in_array($_GET['plan'] ?? '', ['weekly', 'monthly'], true) ? $_GET['plan'] : 'monthly';
+$plan = in_array($_GET['plan'] ?? '', ['free', 'weekly', 'monthly'], true) ? $_GET['plan'] : 'free';
 $pw = e(AlertService::priceText('weekly'));
 $pm = e(AlertService::priceText('monthly'));
 $inIndia = App\Services\Region::isIndia();
-$hw = App\Services\Pricing::hint('alerts_weekly');
-$hm = App\Services\Pricing::hint('alerts_monthly');
+[$dw, $hw] = App\Services\Pricing::display('alerts_weekly');
+[$dm, $hm] = App\Services\Pricing::display('alerts_monthly');
 $save = App\Services\Pricing::monthlySaving();
 ?>
 <section class="hero" style="padding-bottom:30px">
@@ -17,11 +17,12 @@ $save = App\Services\Pricing::monthlySaving();
       <div>
         <span class="eyebrow"><span class="dot"></span>Opportunity alerts</span>
         <h1>The right opportunities, <span class="hl">in your inbox</span></h1>
-        <p class="lead">Tell us what you're looking for — cause, location, experience and type — and get a personalised digest of new jobs, internships, fellowships, scholarships and grants.</p>
+        <p class="lead">Tell us what you're looking for (cause, location, experience and type) and get a personalised email of new jobs, internships, fellowships, scholarships and grants. The weekly alert is free.</p>
         <ul class="ticks" style="margin-top:18px">
-          <li><?= icon('check') ?>Daily, weekly or monthly — you choose</li>
+          <li><?= icon('check') ?>Free weekly alert, for as long as you want it</li>
+          <li><?= icon('check') ?>Daily emails and monthly round-ups with an alert pass</li>
           <li><?= icon('check') ?>Only opportunities that match your preferences</li>
-          <li><?= icon('check') ?><?= $inIndia ? 'Simple Indian pricing' : (App\Services\Pricing::tier() === 'LOW' ? 'Fair pricing for ' . e(App\Services\Region::name()) : 'Simple pricing') ?>: <?= $pw ?>/week or <?= $pm ?>/month — no auto-renewal</li>
+          <li><?= icon('check') ?>Passes: <?= $pw ?>/week or <?= $pm ?>/month, never auto-renewed</li>
         </ul>
       </div>
       <div class="hero-art" aria-hidden="true"><?php partial('partials/hero-photo', ['photo' => 'student']); ?></div>
@@ -31,21 +32,22 @@ $save = App\Services\Pricing::monthlySaving();
 <section class="section" id="subscribe">
   <div class="container" style="max-width:860px">
     <?php if (!$enabled): ?>
-      <div class="notice notice--warn"><?= icon('alert') ?><div>Paid alerts are paused right now. Join our free newsletter below meanwhile.</div></div>
+      <div class="notice notice--warn"><?= icon('alert') ?><div>Alerts are paused right now. Join our free newsletter below meanwhile.</div></div>
     <?php else: ?>
     <form class="form-card" method="post" action="<?= e(url('job-alerts')) ?>" data-ajax-form data-alert-form>
       <?= public_form_guard('alerts') ?>
       <h2 style="margin-top:0">1. Choose your plan</h2>
-      <div class="plan-pick">
-        <label><input type="radio" name="plan" value="weekly" <?= $plan === 'weekly' ? 'checked' : '' ?>><span class="box"><span class="small muted">Weekly Pass</span><b><?= $pw ?></b><?php if ($hw): ?><span class="small muted price-hint"><?= e($hw) ?></span><?php endif; ?><span class="small muted">7 days of alerts</span></span></label>
-        <label><input type="radio" name="plan" value="monthly" <?= $plan === 'monthly' ? 'checked' : '' ?>><span class="box"><span class="small muted">Monthly Pass<?= $save ? ' · save ' . $save . '%' : '' ?></span><b><?= $pm ?></b><?php if ($hm): ?><span class="small muted price-hint"><?= e($hm) ?></span><?php endif; ?><span class="small muted">30 days of alerts</span></span></label>
+      <div class="plan-pick plan-pick--3">
+        <label><input type="radio" name="plan" value="free" <?= $plan === 'free' ? 'checked' : '' ?>><span class="box"><span class="small muted">Weekly alert</span><b>Free</b><span class="small muted">Every week, until you stop it</span></span></label>
+        <label><input type="radio" name="plan" value="weekly" <?= $plan === 'weekly' ? 'checked' : '' ?>><span class="box"><span class="small muted">Weekly Pass</span><b><?= e($dw) ?></b><?php if ($hw): ?><span class="small muted price-hint"><?= e($hw) ?></span><?php endif; ?><span class="small muted">7 days of alerts</span></span></label>
+        <label><input type="radio" name="plan" value="monthly" <?= $plan === 'monthly' ? 'checked' : '' ?>><span class="box"><span class="small muted">Monthly Pass<?= $save ? ' · save ' . $save . '%' : '' ?></span><b><?= e($dm) ?></b><?php if ($hm): ?><span class="small muted price-hint"><?= e($hm) ?></span><?php endif; ?><span class="small muted">30 days of alerts</span></span></label>
       </div>
       <?php if (price_note() !== ''): ?><p class="small muted" style="margin:10px 0 0"><?= icon('globe') ?> <?= e(price_note()) ?></p><?php endif; ?>
       <div class="field" style="margin-top:18px"><span class="label">How often should we email you?</span>
         <div class="pills" role="radiogroup">
           <?php foreach (AlertService::FREQUENCIES as $k => $l): ?><label class="pill-check" data-freq="<?= e($k) ?>"><input type="radio" name="frequency" value="<?= e($k) ?>" <?= $k === 'weekly' ? 'checked' : '' ?>><span><?= e($l) ?></span></label><?php endforeach; ?>
         </div>
-        <span class="hint">Monthly digest is available on the Monthly Pass.</span>
+        <span class="hint">The free alert is weekly. Daily emails come with a pass; monthly round-ups with the Monthly Pass.</span>
       </div>
 
       <h2>2. Your preferences</h2>
@@ -68,7 +70,7 @@ $save = App\Services\Pricing::monthlySaving();
       <div class="row-2">
         <div class="field"><span class="label">Work mode</span>
           <div class="pills"><?php foreach (JobQuery::MODES as $k => $l): ?><label class="pill-check"><input type="checkbox" name="work_modes[]" value="<?= e($k) ?>"><span><?= e($l) ?></span></label><?php endforeach; ?></div></div>
-        <div class="field"><label for="al-kw">Other keywords <span class="muted small">(skills, topics)</span></label><input class="input" id="al-kw" name="keywords" maxlength="200" placeholder="e.g. nutrition, GIS, Hindi" data-tags></div>
+        <div class="field"><label for="al-kw">Other keywords <span class="muted small">(skills, topics)</span></label><input class="input" id="al-kw" name="keywords" maxlength="200" placeholder="e.g. nutrition, GIS, Hindi" value="<?= e(mb_substr(is_string($_GET['keywords'] ?? null) ? $_GET['keywords'] : '', 0, 200)) ?>" data-tags></div>
       </div>
 
       <h2>3. Your details</h2>
@@ -79,8 +81,8 @@ $save = App\Services\Pricing::monthlySaving();
       <div class="field"><label for="al-phone">WhatsApp / phone (optional)</label><input class="input" id="al-phone" type="tel" name="phone" maxlength="30" autocomplete="tel"></div>
       <label class="consent" style="font-size:.88rem"><input type="checkbox" name="consent" value="1" required> I agree to the <a href="<?= e(url('terms')) ?>">terms</a>, <a href="<?= e(url('refund-policy')) ?>">refund policy</a> and <a href="<?= e(url('privacy-policy')) ?>">privacy policy</a>.</label>
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px">
-        <button class="btn btn--primary btn--lg" type="submit"><?= icon('bell') ?> Continue to payment · <span data-plan-price><?= $plan === 'weekly' ? $pw : $pm ?></span></button>
-        <span class="small muted"><?= icon('shield') ?> Secure payment via Razorpay (<?= e(pay_methods()) ?>)</span>
+        <button class="btn btn--primary btn--lg" type="submit"><?= icon('bell') ?> <span data-plan-cta><?= $plan === 'free' ? 'Start my free alert' : 'Continue to payment · ' . ($plan === 'weekly' ? $pw : $pm) ?></span></button>
+        <span class="small muted" data-pay-note<?= $plan === 'free' ? ' hidden' : '' ?>><?= icon('shield') ?> Secure payment via Razorpay (<?= e(pay_methods()) ?>)</span>
       </div>
       <div class="form-msg" role="status" aria-live="polite"></div>
     </form>

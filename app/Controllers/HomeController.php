@@ -11,7 +11,7 @@ final class HomeController extends Controller
 {
     /** Homepage SEO title and description (an admin can override both in SEO → Page overrides). */
     public const TITLE = 'NGO Jobs in India & Live International Social Sector Careers | NGOHiring';
-    public const DESCRIPTION = 'Discover NGO jobs in India and international development careers, alongside CSR opportunities, fellowships, grants and scholarships from trusted organisations. Find the latest opportunities across the social sector, all in one place.';
+    public const DESCRIPTION = 'NGO jobs in India and international development careers: CSR roles, fellowships, grants and scholarships from trusted organisations, updated daily.';
 
     public function index(): void
     {
@@ -33,6 +33,7 @@ final class HomeController extends Controller
             'jobs' => $jobsTotal,
             'orgs' => (int) DB::val('SELECT COUNT(DISTINCT organisation_id) FROM jobs j WHERE ' . JobQuery::VISIBLE),
             'cities' => count($locs['cities']),
+            'week' => (int) DB::val('SELECT COUNT(*) FROM jobs j WHERE ' . JobQuery::VISIBLE . ' AND j.date_posted >= UTC_TIMESTAMP() - INTERVAL 7 DAY'),
             'opps' => (int) DB::val("SELECT COUNT(*) FROM opportunities WHERE status = 'published'"),
         ];
         $this->render('home', [

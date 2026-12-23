@@ -12,6 +12,7 @@
     </form>
   </div>
 </section>
+<div class="container banner-wrap"><?= App\Services\Promotions::carousel() ?></div>
 <section class="section">
   <div class="container">
     <div class="tabs">

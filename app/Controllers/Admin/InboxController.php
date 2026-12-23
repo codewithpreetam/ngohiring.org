@@ -372,8 +372,8 @@ final class InboxController extends Base
     public function alerts(): void
     {
         $this->auth('alerts');
-        $status = $this->q('status', ['pending_payment', 'active', 'paused', 'expired', 'cancelled']);
-        $plan = $this->q('plan', ['weekly', 'monthly']);
+        $status = $this->q('status', ['unconfirmed', 'pending_payment', 'active', 'paused', 'expired', 'cancelled']);
+        $plan = $this->q('plan', ['free', 'weekly', 'monthly']);
         $q = $this->q('q');
         $w = ['1=1'];
         $p = [];
@@ -504,7 +504,7 @@ final class InboxController extends Base
         $sql = match ($action) {
             'pause' => "UPDATE job_alerts SET status = 'paused', updated_at = UTC_TIMESTAMP() WHERE status = 'active' AND id IN {$in}",
             'resume' => "UPDATE job_alerts SET status = 'active', updated_at = UTC_TIMESTAMP() WHERE status = 'paused' AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP()) AND id IN {$in}",
-            'cancel' => "UPDATE job_alerts SET status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE status IN ('active','paused','pending_payment') AND id IN {$in}",
+            'cancel' => "UPDATE job_alerts SET status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE status IN ('active','paused','pending_payment','unconfirmed') AND id IN {$in}",
             default => null,
         };
         if (!$sql) {

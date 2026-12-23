@@ -14,6 +14,7 @@ $host = $job['apply_url'] ? (parse_url($job['apply_url'], PHP_URL_HOST) ?: '') :
 ?>
 <div class="container">
   <div style="padding-top:20px"><?php partial('partials/crumbs', ['crumbs' => $crumbs]); ?></div>
+  <div class="banner-wrap banner-wrap--tight"><?= App\Services\Promotions::carousel() ?></div>
   <div class="detail">
     <div>
       <article>

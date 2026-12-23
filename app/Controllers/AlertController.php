@@ -19,7 +19,7 @@ final class AlertController extends Controller
         ['Does my pass renew automatically?', 'No. Passes never auto-renew, and we remind you before yours ends.'],
         ['Can I change how often I receive alerts?', 'Yes, from the manage link in every email or from your account dashboard. You can pause or stop alerts at any time.'],
         ['How do I pay?', 'Securely through Razorpay: in India with UPI, cards, net banking or wallets (in rupees); from other countries with international cards or PayPal (in US dollars). If online payment is unavailable, we email you payment details and activate your alert as soon as payment is confirmed.'],
-        ['Is there a free option?', 'Yes. Our free weekly newsletter includes handpicked opportunities, and a free account lets you save jobs and see suggestions based on your profile. Paid alerts are fully personalised to your preferences.'],
+        ['Are job alerts free?', 'Yes. The free weekly alert emails you new opportunities that match your positions, causes, locations and experience every week, for as long as you like. The paid passes add daily emails, monthly round-ups and priority emails for roles that close soon.'],
     ];
 
     public function form(): void
@@ -27,12 +27,13 @@ final class AlertController extends Controller
         $crumbs = ['Home' => url('/'), 'Job alerts' => null];
         $this->render('alerts/form', [
             'faq' => self::FAQ,
-            'seo' => ['title' => 'NGO Job Alerts – Daily, Weekly & Monthly Opportunity Alerts', 'description' => 'Get personalised NGO job, fellowship, scholarship and grant alerts by email. Weekly pass ' . AlertService::priceText('weekly') . ', monthly pass ' . AlertService::priceText('monthly') . '. Choose cause area, location and frequency.', 'canonical' => url('job-alerts')],
+            'seo' => ['title' => 'NGO Job Alerts – Daily, Weekly & Monthly Opportunity Alerts', 'description' => 'Free weekly NGO job alerts by email, matched to your cause, location and experience. Daily alerts with the weekly pass ' . AlertService::priceText('weekly') . ', monthly pass ' . AlertService::priceText('monthly') . '. Choose cause area, location and frequency.', 'canonical' => url('job-alerts')],
             'ld' => [Seo::breadcrumbLd($crumbs), Seo::faqLd(self::FAQ), [
                 '@context' => 'https://schema.org', '@type' => 'Product', 'name' => setting('site_name', 'NGO Hiring') . ' Opportunity Alerts',
                 'description' => 'Personalised email alerts for NGO jobs, fellowships, scholarships and grants.',
                 'brand' => ['@type' => 'Brand', 'name' => setting('site_name', 'NGO Hiring')],
                 'offers' => [
+                    ['@type' => 'Offer', 'name' => 'Free weekly alert', 'price' => '0', 'priceCurrency' => \App\Services\Region::currency(), 'url' => url('job-alerts'), 'availability' => 'https://schema.org/InStock'],
                     ['@type' => 'Offer', 'name' => 'Weekly Pass', 'price' => (string) AlertService::price('weekly'), 'priceCurrency' => \App\Services\Region::currency(), 'url' => url('job-alerts'), 'availability' => 'https://schema.org/InStock'],
                     ['@type' => 'Offer', 'name' => 'Monthly Pass', 'price' => (string) AlertService::price('monthly'), 'priceCurrency' => \App\Services\Region::currency(), 'url' => url('job-alerts'), 'availability' => 'https://schema.org/InStock'],
                 ],
@@ -62,8 +63,17 @@ final class AlertController extends Controller
             $this->formResult(false, 'Please complete your name, email, plan, frequency and agree to the terms.', $back);
             return;
         }
-        if ($plan === 'weekly' && $freq === 'monthly') {
+        if (($plan === 'weekly' && $freq === 'monthly') || $plan === 'free') {
             $freq = 'weekly';
+        }
+        if ($plan === 'free' && ($old = DB::one("SELECT * FROM job_alerts WHERE email = ? AND plan = 'free' AND status IN ('active','unconfirmed','paused') ORDER BY id DESC LIMIT 1", [$email]))) {
+            // One free alert per email: send its link again instead of creating another.
+            Mailer::send($email, 'Your ' . setting('site_name', 'NGO Hiring') . ' job alert', Mailer::template('You already have a free alert',
+                '<p>Hello ' . e($name) . ',</p><p>This email address already has a free weekly alert. ' . ($old['status'] === 'unconfirmed'
+                    ? '<a href="' . e(url('job-alerts/confirm/' . $old['token'])) . '">Confirm it here</a> to start receiving emails.'
+                    : 'You can <a href="' . e(url('job-alerts/manage/' . $old['token'])) . '">change its preferences here</a>.') . '</p>'));
+            $this->formResult(true, 'This email already has a free alert. We have emailed you its link.', $back);
+            return;
         }
         $cats = array_values(array_intersect(Request::arr('categories'), DB::col("SELECT slug FROM categories WHERE kind = 'job'")));
         $types = array_values(array_intersect(Request::arr('opportunity_types'), array_keys(AlertService::OPP_TYPES)));
@@ -82,13 +92,21 @@ final class AlertController extends Controller
             'experience' => isset(\App\Services\JobQuery::EXPERIENCE[$exp]) ? $exp : null,
             'keywords' => mb_substr(implode(', ', AlertService::terms(Request::str('keywords', 200))), 0, 255) ?: null,
             'positions' => mb_substr(implode(', ', AlertService::terms(Request::str('positions', 500))), 0, 500) ?: null,
-            'status' => 'pending_payment', 'token' => $token, 'ip_hash' => Request::ipHash(),
+            'status' => $plan === 'free' ? 'unconfirmed' : 'pending_payment', 'token' => $token, 'ip_hash' => Request::ipHash(),
             'created_at' => $now, 'updated_at' => $now,
         ]);
         $to = (string) setting('notification_email', '');
         if ($to !== '') {
             Mailer::send($to, 'New job alert sign-up: ' . $name . ' (' . $plan . ')', Mailer::template('New alert subscription #' . $id,
                 '<p>' . e($name) . ' &lt;' . e($email) . '&gt; chose the <strong>' . e($plan) . '</strong> plan (' . e($freq) . ').</p><p><a href="' . e(admin_url('alerts')) . '">View in admin</a></p>'));
+        }
+        if ($plan === 'free') {
+            Mailer::send($email, 'Confirm your free ' . setting('site_name', 'NGO Hiring') . ' job alert', Mailer::template('One click to start your alert',
+                '<p>Hello ' . e($name) . ',</p><p>Please confirm your email address to start your free weekly alert of new NGO and development opportunities.</p>'
+                . '<p><a href="' . e(url('job-alerts/confirm/' . $token)) . '" style="display:inline-block;background:#560515;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Confirm my alert</a></p>'
+                . '<p style="color:#6f5d50;font-size:13px">If you did not ask for this, ignore this email and nothing will be sent.</p>'));
+            $this->formResult(true, 'Almost done! We have emailed ' . $email . ' a link. Click it to start your free weekly alert.', $back);
+            return;
         }
         if (Request::wantsJson()) {
             $this->json(['ok' => true, 'redirect' => url('job-alerts/pay/' . $token)]);
@@ -97,11 +115,28 @@ final class AlertController extends Controller
         redirect(url('job-alerts/pay/' . $token));
     }
 
+    /** The link in the confirmation email starts a free alert. */
+    public function confirm(array $p): void
+    {
+        $a = DB::one('SELECT * FROM job_alerts WHERE token = ?', [$p['token']]);
+        if (!$a) {
+            abort(404);
+        }
+        if ($a['status'] === 'unconfirmed') {
+            AlertService::activate((int) $a['id']);
+            flash('success', 'Your free weekly alert is on. The first email arrives within a week.');
+        }
+        redirect(url('job-alerts/manage/' . $a['token']));
+    }
+
     public function pay(array $p): void
     {
         $a = DB::one('SELECT * FROM job_alerts WHERE token = ?', [$p['token']]);
         if (!$a) {
             abort(404);
+        }
+        if ($a['plan'] === 'free') {
+            redirect(url('job-alerts/manage/' . $a['token']));
         }
         $order = null;
         $error = null;
@@ -177,13 +212,13 @@ final class AlertController extends Controller
         }
         if (Request::method() === 'POST') {
             $err = Csrf::verifyPublic('alert-manage', 1, 86400);
-            if ($err === null && ($_POST['action'] ?? '') === 'cancel' && in_array($a['status'], ['active', 'pending_payment'], true)) {
+            if ($err === null && ($_POST['action'] ?? '') === 'cancel' && in_array($a['status'], ['active', 'pending_payment', 'unconfirmed', 'paused'], true)) {
                 DB::update('job_alerts', ['status' => 'cancelled', 'updated_at' => now_utc()], 'id = :id', ['id' => $a['id']]);
                 flash('success', 'Your alerts have been stopped.');
             } elseif ($err === null && ($_POST['action'] ?? '') === 'prefs' && in_array($a['status'], ['active', 'paused', 'pending_payment'], true)) {
                 DB::update('job_alerts', AlertService::prefsFromRequest() + ['updated_at' => now_utc()], 'id = :id', ['id' => $a['id']]);
                 flash('success', 'Your preferences are saved. The next email uses them.');
-            } elseif ($err === null && ($_POST['action'] ?? '') === 'frequency' && isset(AlertService::FREQUENCIES[$_POST['frequency'] ?? ''])) {
+            } elseif ($err === null && ($_POST['action'] ?? '') === 'frequency' && isset(AlertService::FREQUENCIES[$_POST['frequency'] ?? '']) && ($a['plan'] !== 'free' || $_POST['frequency'] === 'weekly')) {
                 DB::update('job_alerts', ['frequency' => $_POST['frequency'], 'updated_at' => now_utc()], 'id = :id', ['id' => $a['id']]);
                 flash('success', 'Delivery frequency updated.');
             }

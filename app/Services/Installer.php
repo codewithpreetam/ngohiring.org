@@ -131,6 +131,26 @@ final class Installer
             $changed++;
         }
         $changed += self::addColumn('pages', 'blocks', 'MEDIUMTEXT NULL AFTER body');
+        // Structured job-seeker profiles (no uploaded CV files).
+        $changed += self::addColumn('candidates', 'employment', 'MEDIUMTEXT NULL');
+        $changed += self::addColumn('candidates', 'education_list', 'TEXT NULL');
+        $changed += self::addColumn('candidates', 'certifications', 'TEXT NULL');
+        $changed += self::addColumn('candidates', 'volunteering', 'TEXT NULL');
+        $changed += self::addColumn('candidates', 'awards', 'TEXT NULL');
+        $changed += self::addColumn('candidates', 'languages_list', 'VARCHAR(600) NULL');
+        $changed += self::addColumn('candidates', 'job_prefs', 'TEXT NULL');
+        $changed += self::addColumn('candidates', 'cv_url', 'VARCHAR(500) NULL');
+        // Free weekly alerts (confirmed by email) beside the paid passes.
+        $pt = (string) DB::val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'job_alerts' AND COLUMN_NAME = 'plan'");
+        if ($pt !== '' && !str_contains($pt, "'free'")) {
+            DB::pdo()->exec("ALTER TABLE job_alerts MODIFY plan ENUM('free','weekly','monthly') NOT NULL");
+            $changed++;
+        }
+        $st = (string) DB::val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'job_alerts' AND COLUMN_NAME = 'status'");
+        if ($st !== '' && !str_contains($st, "'unconfirmed'")) {
+            DB::pdo()->exec("ALTER TABLE job_alerts MODIFY status ENUM('unconfirmed','pending_payment','active','paused','expired','cancelled') NOT NULL DEFAULT 'pending_payment'");
+            $changed++;
+        }
         foreach (array_filter(array_map('trim', explode(';', 'CREATE TABLE IF NOT EXISTS google_indexing (
   job_id INT UNSIGNED NOT NULL PRIMARY KEY,
   url VARCHAR(500) NOT NULL,
@@ -158,9 +178,9 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
             DB::pdo()->exec("ALTER TABLE sources MODIFY method ENUM('jsonld','sitemap','greenhouse','lever','ashby','rss','reliefweb','oracle','workable','bamboohr','recruitee','personio') NOT NULL DEFAULT 'jsonld'");
             $changed++;
         }
-        // SEO: page overrides, the SEO audit and the IndexNow queue (taken from schema.sql, so both stay in step).
+        // SEO tables and submitted careers pages (taken from schema.sql, so both stay in step).
         foreach (preg_split('/;\s*\n/', (string) file_get_contents(BASE_PATH . '/database/schema.sql')) ?: [] as $stmt) {
-            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue)\b/', $stmt, $tm)
+            if (preg_match('/CREATE TABLE IF NOT EXISTS (seo_overrides|seo_audit|indexnow_queue|source_requests)\b/', $stmt, $tm)
                 && !DB::val('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$tm[1]])) {
                 DB::pdo()->exec(trim(preg_replace('/^--.*$/m', '', $stmt) ?? $stmt));
                 $changed++;
@@ -229,6 +249,17 @@ CREATE TABLE IF NOT EXISTS google_indexing_log (
             unset($cfg['url_pattern']);
             DB::update('sources', ['name' => $new, 'config' => json_encode($cfg), 'updated_at' => now_utc()], 'id = :id', ['id' => $row['id']]);
             $changed++;
+        }
+        // 23 Dec 2026: locations such as "Remote - In the U.S." were saved as a city called "In The U.s". Re-read those cities.
+        foreach (['jobs', 'job_locations'] as $tbl) {
+            foreach (DB::all("SELECT id, city, country_code FROM {$tbl} WHERE city REGEXP '^(in|within|inside|from|based|located|the) '") as $r) {
+                $clean = \App\Services\Scraper\LocationParser::cleanToken((string) $r['city']);
+                $cc = $clean !== '' ? \App\Data\Geo::countryCode($clean) : null;
+                $set = $cc ? ['city' => null, 'country_code' => $r['country_code'] ?: $cc] : ['city' => $clean !== '' ? \App\Data\Geo::normaliseCity($clean) : null];
+                $set['city_slug'] = !empty($set['city']) ? slugify((string) $set['city']) : null;
+                DB::update($tbl, $set, 'id = :id', ['id' => $r['id']]);
+                $changed++;
+            }
         }
         if ($changed) {
             $out("Upgraded {$changed} column(s) or source(s) for job seekers, spotlight, paused alerts, newsletter builder, page builder and job sources.");

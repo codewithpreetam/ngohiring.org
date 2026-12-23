@@ -31,7 +31,7 @@ final class LocationParser
         $countries = [];
         $unknown = [];
         foreach ($tokens as $tok) {
-            $tok = trim($tok, " .-");
+            $tok = self::cleanToken($tok);
             if ($tok === '' || in_array(mb_strtolower($tok), self::GENERIC, true) || self::placeholder($tok)) {
                 continue;
             }
@@ -108,6 +108,21 @@ final class LocationParser
             $out['_work_mode'] = 'hybrid';
         }
         return $out;
+    }
+
+    /**
+     * "In the U.S." → "US", "based in Nairobi" → "Nairobi", "U.K." → "UK": drops the little words job boards put before a
+     * place, and the dots in abbreviations, so they are not stored as a city called "In The U.s".
+     */
+    public static function cleanToken(string $tok): string
+    {
+        $tok = trim($tok, " .-");
+        $tok = preg_replace('/^(?:(?:remote|hybrid|on-?site|office|work|working|must be|candidates?|applicants?)\s+)?(?:(?:based|located|living|residing)\s+)?(?:in|within|from|inside)\s+(?:the\s+)?/iu', '', $tok) ?? $tok;
+        $tok = preg_replace('/^the\s+/iu', '', $tok) ?? $tok;
+        if (preg_match('/^(?:[a-z]\.){1,3}[a-z]?\.?$/i', $tok)) {
+            $tok = strtoupper(str_replace('.', '', $tok));
+        }
+        return trim($tok, " .-");
     }
 
     /** Placeholder text from job boards that is not a place: "City", "Country", "Countries of Operations", "Any European country…". */

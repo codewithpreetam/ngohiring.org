@@ -187,6 +187,54 @@ final class PageController extends Controller
         ], 'page');
     }
 
+    /** An organisation submits its careers page; an admin approves it before anything is collected. */
+    public function submitCareersPage(): void
+    {
+        $back = back_url(url('services')) . '#connect';
+        $err = Csrf::verifyPublic('careers');
+        if ($err === 'spam') {
+            $this->formResult(true, 'Thank you! We will review your careers page shortly.', $back);
+            return;
+        }
+        if ($err !== null) {
+            $this->formResult(false, $err, $back);
+            return;
+        }
+        if (!Security::rateLimit('careers:' . Request::ipHash(), 5, 3600)) {
+            Security::tooMany();
+        }
+        $org = Request::str('organisation', 200);
+        $name = Request::str('name', 120);
+        $email = strtolower(Request::str('email', 190));
+        $careers = \App\Core\Sanitizer::url(Request::str('careers_url', 500));
+        $site = \App\Core\Sanitizer::url(Request::str('website', 500));
+        if ($org === '' || $name === '' || !Security::validEmail($email) || !$careers || !str_starts_with($careers, 'https://')) {
+            $this->formResult(false, 'Please enter your organisation, your name, a valid email and the full https:// address of your careers page.', $back);
+            return;
+        }
+        if (DB::val("SELECT COUNT(*) FROM source_requests WHERE careers_url = ? AND status = 'pending'", [$careers])) {
+            $this->formResult(true, 'Thanks, this careers page is already waiting for review. We will email you once it is connected.', $back);
+            return;
+        }
+        $known = \App\Services\CareersPage::existingSource($careers);
+        $id = DB::insert('source_requests', [
+            'organisation' => $org, 'website' => $site, 'careers_url' => $careers, 'name' => $name, 'email' => $email,
+            'phone' => preg_replace('/[^0-9+ -]/', '', Request::str('phone', 30)) ?: null,
+            'note' => Request::text('note', 2000) ?: null,
+            'ip_hash' => Request::ipHash(), 'created_at' => now_utc(), 'updated_at' => now_utc(),
+        ]);
+        $to = (string) setting('notification_email', '');
+        if ($to !== '') {
+            Mailer::send($to, '[' . setting('site_name', 'NGO Hiring') . '] Careers page submitted: ' . $org,
+                Mailer::template('Careers page #' . $id . ' waiting for approval', '<p><strong>' . e($org) . '</strong> — ' . e($name) . ' &lt;' . e($email) . '&gt;</p>'
+                    . '<p>Careers page: <a href="' . e($careers) . '">' . e($careers) . '</a></p>'
+                    . ($known ? '<p>Note: a source already reads this page (' . e($known['name']) . ').</p>' : '')
+                    . '<p><a href="' . e(admin_url('sources')) . '#requests">Review in admin</a></p>'),
+                null, ['Reply-To' => $email]);
+        }
+        $this->formResult(true, 'Thank you, ' . $name . '! We will check ' . $org . '\'s careers page and email you once it is connected, usually within 2 working days.', $back);
+    }
+
     private function handleMessage(string $form, string $back): void
     {
         $err = Csrf::verifyPublic($form);

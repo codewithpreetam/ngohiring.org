@@ -20,6 +20,27 @@ final class LogoFinder
 {
     public const RECHECK_DAYS = 30;
 
+    /**
+     * Last resort when the organisation's own website gives no usable logo (or blocks automated visits): a link to
+     * Google's public site-icon service for that website. This server never fetches it (Google's robots.txt asks robots not
+     * to); visitors' browsers load it like any image, and the page drops icons under 48 px so the initials show instead.
+     * A fallback is replaced as soon as a real logo is found.
+     */
+    public const ICON_SERVICE = 'https://www.google.com/s2/favicons?sz=128&domain=';
+
+    public static function isFallback(?string $url): bool
+    {
+        return is_string($url) && str_starts_with($url, self::ICON_SERVICE);
+    }
+
+    public static function iconServiceUrl(?string $website): ?string
+    {
+        $host = $website ? self::host($website) : '';
+        $host = preg_replace('/^www\d?\./', '', $host) ?? '';
+        return $host !== '' && str_contains($host, '.') && preg_match('/^[a-z0-9.-]+$/', $host) && !self::isSocial('https://' . $host)
+            ? self::ICON_SERVICE . rawurlencode($host) : null;
+    }
+
     /** Logo URL from a schema.org Organization (string, ImageObject or list of either). */
     public static function fromOrganization(mixed $org, string $base = ''): ?string
     {
@@ -270,12 +291,12 @@ final class LogoFinder
             return null;
         }
         $org = DB::one('SELECT logo_url, logo_checked_at FROM organisations WHERE id = ?', [$orgId]);
-        if (!$org || !empty($org['logo_url'])) {
+        if (!$org || (!empty($org['logo_url']) && !self::isFallback($org['logo_url']))) {
             return $org['logo_url'] ?? null;
         }
         $now = now_utc();
         if ($known) {
-            DB::run('UPDATE organisations SET logo_url = ?, logo_checked_at = ?, updated_at = ? WHERE id = ? AND (logo_url IS NULL OR logo_url = \'\')', [$known, $now, $now, $orgId]);
+            DB::run('UPDATE organisations SET logo_url = ?, logo_checked_at = ?, updated_at = ? WHERE id = ? AND (logo_url IS NULL OR logo_url = \'\' OR logo_url LIKE ?)', [$known, $now, $now, $orgId, self::ICON_SERVICE . '%']);
             return $known;
         }
         $recent = $org['logo_checked_at'] && strtotime($org['logo_checked_at'] . ' UTC') > time() - self::RECHECK_DAYS * 86400;
@@ -284,7 +305,8 @@ final class LogoFinder
         }
         $budget--;
         $found = self::discover($http, $pages);
-        DB::run('UPDATE organisations SET logo_url = COALESCE(NULLIF(logo_url, \'\'), ?), logo_checked_at = ?, updated_at = ? WHERE id = ?', [$found, $now, $now, $orgId]);
+        DB::run('UPDATE organisations SET logo_url = CASE WHEN ? IS NOT NULL AND (logo_url IS NULL OR logo_url = \'\' OR logo_url LIKE ?) THEN ? ELSE logo_url END, logo_checked_at = ?, updated_at = ? WHERE id = ?',
+            [$found, self::ICON_SERVICE . '%', $found, $now, $now, $orgId]);
         return $found;
     }
 
@@ -312,9 +334,9 @@ final class LogoFinder
         $rows = DB::all("SELECT o.id, o.website,
                 (SELECT j.source_url FROM jobs j WHERE j.organisation_id = o.id AND j.status = 'published' ORDER BY j.id DESC LIMIT 1) job_url
             FROM organisations o
-            WHERE (o.logo_url IS NULL OR o.logo_url = '') AND (o.logo_checked_at IS NULL OR o.logo_checked_at < ?)
+            WHERE (o.logo_url IS NULL OR o.logo_url = '' OR o.logo_url LIKE ?) AND (o.logo_checked_at IS NULL OR o.logo_checked_at < ?)
               AND EXISTS (SELECT 1 FROM jobs j2 WHERE j2.organisation_id = o.id AND j2.status = 'published')
-            ORDER BY o.id LIMIT " . max(1, min(200, $limit)), [$cut]);
+            ORDER BY o.id LIMIT " . max(1, min(200, $limit)), [self::ICON_SERVICE . '%', $cut]);
         $found = 0;
         $checked = 0;
         foreach ($rows as $r) {
@@ -327,13 +349,26 @@ final class LogoFinder
             if ($force) {
                 DB::run('UPDATE organisations SET logo_checked_at = NULL WHERE id = ?', [$r['id']]);
             }
-            if (self::ensure((int) $r['id'], self::knownFor((int) $r['id']), $pages, $http, $budget)) {
+            $logo = self::ensure((int) $r['id'], self::knownFor((int) $r['id']), $pages, $http, $budget);
+            if ($logo && !self::isFallback($logo)) {
                 $found++;
+            } elseif (!$logo && ($icon = self::iconServiceUrl($r['website'] ?: self::trustedSite((int) $r['id'])))) {
+                // Only the organisation's known website, never a guessed one, gets the icon-service fallback.
+                DB::run('UPDATE organisations SET logo_url = ?, logo_checked_at = ?, updated_at = ? WHERE id = ? AND (logo_url IS NULL OR logo_url = \'\')', [$icon, now_utc(), now_utc(), $r['id']]);
             } elseif (!$pages) {
                 DB::run('UPDATE organisations SET logo_checked_at = ? WHERE id = ?', [now_utc(), $r['id']]);
             }
         }
         return ['checked' => $checked, 'found' => $found];
+    }
+
+    /** The organisation's own website as an employer source states it (its org_website setting), never a guess. */
+    private static function trustedSite(int $orgId): ?string
+    {
+        $cfg = DB::val("SELECT s.config FROM raw_jobs r JOIN jobs j ON j.id = r.job_id JOIN sources s ON s.id = r.source_id
+            WHERE j.organisation_id = ? AND s.source_type = 'employer' ORDER BY r.id DESC LIMIT 1", [$orgId]);
+        $site = $cfg ? (json_decode((string) $cfg, true)['org_website'] ?? null) : null;
+        return is_string($site) ? \App\Core\Sanitizer::url($site) : null;
     }
 
     /** A logo already published in a stored JobPosting for this organisation. */

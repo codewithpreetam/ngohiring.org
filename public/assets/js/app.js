@@ -9,6 +9,11 @@
       t.parentNode.removeChild(t);
     }
   }
+  // Icons under 48 px look blurred in the badge: show the initials instead.
+  function tinyLogo(t) {
+    return t && t.tagName === 'IMG' && t.naturalWidth > 0 && t.naturalWidth < 48 && t.naturalHeight < 48;
+  }
+  d.addEventListener('load', function (e) { if (tinyLogo(e.target)) dropLogo(e.target); }, true);
   d.addEventListener('error', function (e) {
     var t = e.target;
     if (t && t.classList && t.classList.contains('region-flag')) { t.style.visibility = 'hidden'; return; }
@@ -44,7 +49,7 @@
   })();
   // Logos that failed before this script ran.
   Array.prototype.forEach.call(d.querySelectorAll('.org-logo.has-img img'), function (img) {
-    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { dropLogo(img); }
+    if (img.complete && ((img.naturalWidth === 0 && img.getAttribute('src')) || tinyLogo(img))) { dropLogo(img); }
   });
   var $ = function (s, c) { return (c || d).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
@@ -338,12 +343,19 @@
   /* Alerts form: price label + monthly frequency only on monthly plan */
   var af = $('[data-alert-form]');
   if (af) {
-    var priceEl = $('[data-plan-price]', af);
+    var ctaEl = $('[data-plan-cta]', af), payNote = $('[data-pay-note]', af);
     var prices = {};
     $$('input[name=plan]', af).forEach(function (r) { var b = r.parentNode.querySelector('b'); prices[r.value] = b ? b.textContent : ''; });
     var sync = function () {
       var plan = (af.querySelector('input[name=plan]:checked') || {}).value;
-      if (priceEl && prices[plan]) priceEl.textContent = prices[plan];
+      if (ctaEl) ctaEl.textContent = plan === 'free' ? 'Start my free alert' : 'Continue to payment · ' + (prices[plan] || '');
+      if (payNote) payNote.hidden = plan === 'free';
+      var daily = af.querySelector('[data-freq=daily] input');
+      if (daily) {
+        daily.disabled = plan === 'free';
+        daily.parentNode.style.opacity = plan === 'free' ? '.45' : '';
+        if (daily.disabled && daily.checked) af.querySelector('[data-freq=weekly] input').checked = true;
+      }
       var monthly = af.querySelector('[data-freq=monthly] input');
       if (monthly) {
         monthly.disabled = plan !== 'monthly';
@@ -457,4 +469,113 @@
   }
   if (document.readyState !== 'loading') initTags(); else document.addEventListener('DOMContentLoaded', function () { initTags(); });
   document.addEventListener('toggle', function (e) { if (e.target && e.target.tagName === 'DETAILS') initTags(e.target); }, true);
+})();
+
+/* Profile form: repeatable sections (employment, education, languages…) */
+(function () {
+  var form = document.querySelector('[data-profile-form]');
+  if (!form) return;
+  function renumber(list) {
+    var sec = list.getAttribute('data-section');
+    Array.prototype.forEach.call(list.querySelectorAll('[data-row]'), function (row, i) {
+      Array.prototype.forEach.call(row.querySelectorAll('[name]'), function (el) {
+        el.name = el.name.replace(new RegExp('^' + sec + '\\[\\d+\\]'), sec + '[' + i + ']');
+      });
+      Array.prototype.forEach.call(row.querySelectorAll('[id]'), function (el) {
+        var old = el.id, nid = old.replace(/-\d+-/, '-' + i + '-');
+        if (old === nid) return;
+        var lab = row.querySelector('label[for="' + old + '"]');
+        el.id = nid; if (lab) lab.htmlFor = nid;
+      });
+    });
+    var btn = form.querySelector('[data-add-row="' + sec + '"]');
+    if (btn) btn.hidden = list.querySelectorAll('[data-row]').length >= +(list.getAttribute('data-max') || 10);
+  }
+  function syncCurrent(row) {
+    var cur = row.querySelector('[data-current]'), end = row.querySelector('[data-end]');
+    if (cur && end) { end.disabled = cur.checked; end.closest('.field').style.opacity = cur.checked ? '.45' : ''; }
+  }
+  form.addEventListener('click', function (e) {
+    var addBtn = e.target.closest('[data-add-row]');
+    if (addBtn) {
+      var sec = addBtn.getAttribute('data-add-row');
+      var list = form.querySelector('.pf-list[data-section="' + sec + '"]'), tpl = form.querySelector('template[data-template="' + sec + '"]');
+      if (!list || !tpl) return;
+      list.appendChild(tpl.content.cloneNode(true));
+      renumber(list);
+      var rows = list.querySelectorAll('[data-row]'), first = rows[rows.length - 1].querySelector('input,select,textarea');
+      if (first) first.focus();
+      return;
+    }
+    var rm = e.target.closest('[data-remove-row]');
+    if (rm) {
+      var row = rm.closest('[data-row]'), l = row.parentNode;
+      row.parentNode.removeChild(row);
+      renumber(l);
+      var next = l.parentNode.querySelector('[data-add-row="' + l.getAttribute('data-section') + '"]');
+      if (next) next.focus();
+    }
+  });
+  form.addEventListener('change', function (e) { if (e.target.matches('[data-current]')) syncCurrent(e.target.closest('[data-row]')); });
+  Array.prototype.forEach.call(form.querySelectorAll('.pf-list'), function (l) {
+    renumber(l);
+    Array.prototype.forEach.call(l.querySelectorAll('[data-row]'), syncCurrent);
+  });
+})();
+
+/* "Save as PDF / print" on the CV page */
+(function () {
+  var b = document.querySelector('[data-print]');
+  if (b) b.addEventListener('click', function () { window.print(); });
+})();
+
+/* Home search: leave out filters that were not chosen, so the jobs URL stays clean */
+(function () {
+  var f = document.querySelector('.hero--home form[data-search]');
+  if (!f) return;
+  f.addEventListener('submit', function () {
+    Array.prototype.forEach.call(f.querySelectorAll('select,input[name=q],input[name=location]'), function (el) { if (!el.value) el.disabled = true; });
+    setTimeout(function () { Array.prototype.forEach.call(f.querySelectorAll('[disabled]'), function (el) { el.disabled = false; }); }, 0);
+  });
+})();
+
+/* Sponsored banner carousel: slides every 7 s, pauses on hover, focus, the pause button or reduced-motion */
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-carousel]'), function (car) {
+    var small = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+    Array.prototype.forEach.call(car.querySelectorAll('.banner-car__slide'), function (s, k) {
+      if (s.classList.contains(small ? 'only-desktop' : 'only-mobile')) { var d = car.querySelector('[data-car-dot="' + k + '"]'); s.parentNode.removeChild(s); if (d) d.parentNode.removeChild(d); }
+    });
+    Array.prototype.forEach.call(car.querySelectorAll('[data-car-dot]'), function (d, k) { d.setAttribute('data-car-dot', k); });
+    var first = car.querySelector('.banner-car__slide'); if (first) first.hidden = false;
+    var slides = car.querySelectorAll('.banner-car__slide'), dots = car.querySelectorAll('[data-car-dot]'), pauseBtn = car.querySelector('[data-car-pause]');
+    if (slides.length < 2) { var nav = car.querySelector('.banner-car__nav'); if (nav) nav.hidden = true; }
+    if (slides.length < 2) return;
+    var i = 0, timer = null, userPaused = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, hover = false;
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      Array.prototype.forEach.call(slides, function (s, k) { s.hidden = k !== i; });
+      Array.prototype.forEach.call(dots, function (d, k) { if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    }
+    function tick() { clearInterval(timer); timer = null; if (!userPaused && !hover && !document.hidden) timer = setInterval(function () { show(i + 1); }, 7000); }
+    function setPaused(p) {
+      userPaused = p;
+      if (pauseBtn) { pauseBtn.setAttribute('aria-label', p ? 'Play banners' : 'Pause banners'); pauseBtn.innerHTML = '<svg class="i" aria-hidden="true" focusable="false"><use href="#i-' + (p ? 'play' : 'pause') + '"></use></svg>'; }
+      tick();
+    }
+    car.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.hasAttribute('data-car-next')) show(i + 1);
+      else if (t.hasAttribute('data-car-prev')) show(i - 1);
+      else if (t.hasAttribute('data-car-dot')) show(+t.getAttribute('data-car-dot'));
+      else if (t.hasAttribute('data-car-pause')) { setPaused(!userPaused); return; }
+      tick();
+    });
+    car.addEventListener('mouseenter', function () { hover = true; tick(); });
+    car.addEventListener('mouseleave', function () { hover = false; tick(); });
+    car.addEventListener('focusin', function () { hover = true; tick(); });
+    car.addEventListener('focusout', function () { hover = false; tick(); });
+    document.addEventListener('visibilitychange', tick);
+    setPaused(userPaused);
+  });
 })();

@@ -96,9 +96,16 @@ final class Pricing
         'FI' => 'EUR', 'LU' => 'EUR', 'GR' => 'EUR', 'CH' => 'CHF', 'SE' => 'SEK', 'NO' => 'NOK', 'DK' => 'DKK', 'CA' => 'CAD', 'AU' => 'AUD', 'NZ' => 'NZD',
         'SG' => 'SGD', 'AE' => 'AED', 'KE' => 'KES', 'NG' => 'NGN', 'ZA' => 'ZAR', 'UG' => 'UGX', 'TZ' => 'TZS', 'RW' => 'RWF', 'ET' => 'ETB', 'GH' => 'GHS',
         'NP' => 'NPR', 'BD' => 'BDT', 'PK' => 'PKR', 'LK' => 'LKR', 'PH' => 'PHP', 'ID' => 'IDR', 'TH' => 'THB', 'MW' => 'MWK', 'ZM' => 'ZMW', 'MZ' => 'MZN',
-        'SN' => 'XOF', 'CI' => 'XOF', 'ML' => 'XOF', 'BF' => 'XOF', 'NE' => 'XOF', 'BJ' => 'XOF', 'TG' => 'XOF',
+        'SN' => 'XOF', 'CI' => 'XOF', 'ML' => 'XOF', 'BF' => 'XOF', 'NE' => 'XOF', 'BJ' => 'XOF', 'TG' => 'XOF', 'GW' => 'XOF',
+        'CM' => 'XAF', 'TD' => 'XAF', 'CF' => 'XAF', 'CG' => 'XAF', 'GA' => 'XAF', 'GQ' => 'XAF', 'CD' => 'CDF', 'SL' => 'SLE', 'LR' => 'LRD', 'SD' => 'SDG', 'SO' => 'SOS',
+        'AF' => 'AFN', 'SK' => 'EUR', 'SI' => 'EUR', 'EE' => 'EUR', 'LV' => 'EUR', 'LT' => 'EUR', 'CY' => 'EUR', 'MT' => 'EUR', 'HR' => 'EUR',
+        'JP' => 'JPY', 'CN' => 'CNY', 'HK' => 'HKD', 'TW' => 'TWD', 'KR' => 'KRW', 'MY' => 'MYR', 'VN' => 'VND', 'MM' => 'MMK', 'KH' => 'KHR',
+        'BR' => 'BRL', 'MX' => 'MXN', 'CO' => 'COP', 'AR' => 'ARS', 'CL' => 'CLP', 'PE' => 'PEN', 'EG' => 'EGP', 'MA' => 'MAD', 'TN' => 'TND',
+        'TR' => 'TRY', 'SA' => 'SAR', 'QA' => 'QAR', 'KW' => 'KWD', 'OM' => 'OMR', 'BH' => 'BHD', 'JO' => 'JOD', 'IL' => 'ILS', 'PL' => 'PLN', 'CZ' => 'CZK',
+        'HU' => 'HUF', 'RO' => 'RON',
     ];
-    private const SYMBOL = ['GBP' => '£', 'EUR' => '€'];
+    private const SYMBOL = ['GBP' => '£', 'EUR' => '€', 'JPY' => '¥', 'CNY' => 'CN¥', 'KRW' => '₩', 'ILS' => '₪', 'PHP' => '₱', 'NGN' => '₦', 'VND' => '₫', 'TRY' => '₺',
+        'CAD' => 'CA$', 'AUD' => 'A$', 'NZD' => 'NZ$', 'SGD' => 'S$', 'HKD' => 'HK$', 'BRL' => 'R$', 'MXN' => 'MX$', 'ZAR' => 'R ', 'CHF' => 'CHF '];
 
     /** "≈ £2.36" for a dollar amount in the visitor's local currency, or '' (India, US, Worldwide, unknown). */
     public static function localHint(float $usd, ?string $cc = null): string
@@ -108,12 +115,36 @@ final class Pricing
         if ($cur === null || $usd <= 0) {
             return '';
         }
-        $v = Fx::convert($usd, 'USD', $cur);
+        $txt = self::localText($usd, $cc);
+        return $txt === '' ? '' : '≈ ' . $txt;
+    }
+
+    /** "£2.36", "KES 387" for a dollar amount in the visitor's local currency, or '' when there is none. */
+    public static function localText(float $usd, ?string $cc = null): string
+    {
+        $cc ??= Region::country();
+        $cur = self::LOCAL[$cc] ?? null;
+        $v = $cur === null || $usd <= 0 ? null : Fx::convert($usd, 'USD', $cur);
         if ($v === null) {
             return '';
         }
-        $txt = $v >= 100 ? number_format(round($v, $v >= 1000 ? -1 : 0)) : number_format($v, 2);
-        return '≈ ' . (isset(self::SYMBOL[$cur]) ? self::SYMBOL[$cur] . $txt : $cur . ' ' . $txt);
+        // Rounded so it reads like a real local price: 2.36, 387, 1,290, 25,800.
+        $txt = $v >= 100 ? number_format(round($v, $v >= 10000 ? -2 : ($v >= 1000 ? -1 : 0))) : number_format($v, 2);
+        return isset(self::SYMBOL[$cur]) ? self::SYMBOL[$cur] . $txt : $cur . ' ' . $txt;
+    }
+
+    /**
+     * Price to show for an item: [headline, note]. In India it is the rupee price. Where we know the visitor's
+     * currency, the headline is the approximate local amount and the note says what is actually charged in US dollars.
+     */
+    public static function display(string $item): array
+    {
+        $charged = self::text($item);
+        if (self::tier() === 'IN') {
+            return [$charged, ''];
+        }
+        $local = self::localText(self::amount($item));
+        return $local === '' ? [$charged, ''] : ['≈ ' . $local, 'You pay ' . $charged . ' (US dollars)'];
     }
 
     /** Hint for an item at the visitor's tier ('' in India). */

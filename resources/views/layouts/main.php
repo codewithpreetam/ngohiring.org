@@ -66,13 +66,23 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
 <?php if (setting('announcement_text')): ?>
 <div class="announce"><?= e(setting('announcement_text')) ?><?php if (setting('announcement_url')): ?> <a href="<?= e(setting('announcement_url')) ?>">Learn more →</a><?php endif; ?></div>
 <?php endif; ?>
+<?php partial('partials/top-bar'); ?>
 <header class="site-header" id="top">
   <div class="container header-inner">
     <a class="brand" href="<?= e(url('/')) ?>" aria-label="<?= e($site) ?> home"><img src="<?= e(url('assets/img/logo-400.png')) ?>" alt="<?= e($site) ?> – Development Sector Opportunities" width="123" height="46"></a>
     <nav class="nav" aria-label="Main">
-      <a href="<?= e(url('/')) ?>" class="nav-home <?= App\Core\Request::path() === '/' ? 'is-active' : '' ?>" aria-label="Home" title="Home"><?= icon('home') ?></a>
-      <a href="<?= e(url('jobs')) ?>" class="<?= is_active_path('/jobs') ? 'is-active' : '' ?>">Jobs</a>
-      <?php $oppAny = (App\Services\Nav::has('opp', 'fellowship') || App\Services\Nav::has('opp', 'scholarship') || App\Services\Nav::has('opp', 'grant') || App\Services\Nav::has('opp', 'scheme') || App\Services\Nav::has('jobs', 'intern')); if ($oppAny): ?>
+      <?php $oppAny = (App\Services\Nav::has('opp', 'fellowship') || App\Services\Nav::has('opp', 'scholarship') || App\Services\Nav::has('opp', 'grant') || App\Services\Nav::has('opp', 'scheme') || App\Services\Nav::has('jobs', 'intern')); ?>
+      <details class="nav-drop<?= is_active_path('/jobs') || is_active_path('/remote-ngo-jobs') ? ' is-active' : '' ?>">
+        <summary>Jobs <?= icon('chevron-down') ?></summary>
+        <div class="nav-drop__panel">
+          <a href="<?= e(url('jobs')) ?>"><span class="nav-drop__ico"><?= icon('search') ?></span><span><strong>All jobs</strong><span>Search every live NGO and development job</span></span></a>
+          <?php if (App\Services\Nav::has('jobs', 'remote')): ?><a href="<?= e(url('remote-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('globe') ?></span><span><strong>Remote jobs</strong><span>Work from anywhere</span></span></a><?php endif; ?>
+          <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a><?php endif; ?>
+          <a href="<?= e(url('job-alerts')) ?>"><span class="nav-drop__ico"><?= icon('bell') ?></span><span><strong>Job alerts</strong><span>New jobs by email or WhatsApp</span></span></a>
+          <a href="<?= e(url('saved-jobs')) ?>"><span class="nav-drop__ico"><?= icon('bookmark') ?></span><span><strong>Saved jobs</strong><span>Jobs you bookmarked</span></span></a>
+        </div>
+      </details>
+      <?php if ($oppAny): ?>
       <details class="nav-drop">
         <summary>Opportunities <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
@@ -80,25 +90,39 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><a href="<?= e(url('scholarships')) ?>"><span class="nav-drop__ico"><?= icon('graduation') ?></span><span><strong>Scholarships</strong><span>Funding for UG, PG &amp; PhD studies</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a><?php endif; ?>
         </div>
       </details>
       <?php endif; ?>
       <a href="<?= e(url('organisations')) ?>" class="<?= is_active_path('/organisations') ? 'is-active' : '' ?>">Organisations</a>
-      <a href="<?= e(url('career-services')) ?>" class="<?= is_active_path('/career-services') ? 'is-active' : '' ?>">Career Services</a>
-      <a href="<?= e(url('services')) ?>" class="<?= is_active_path('/services') ? 'is-active' : '' ?>">For Employers</a>
-      <a href="<?= e(url('blog')) ?>" class="nav-blog <?= is_active_path('/blog') ? 'is-active' : '' ?>">Blog</a>
+      <details class="nav-drop<?= is_active_path('/career-services') || is_active_path('/blog') || is_active_path('/pro') || is_active_path('/candidates') ? ' is-active' : '' ?>">
+        <summary>Career help <?= icon('chevron-down') ?></summary>
+        <div class="nav-drop__panel">
+          <a href="<?= e(url('career-services')) ?>"><span class="nav-drop__ico"><?= icon('sparkle') ?></span><span><strong>Career services</strong><span>CV reviews, mentorship and interview practice</span></span></a>
+          <a href="<?= e(url('candidates')) ?>"><span class="nav-drop__ico"><?= icon('users') ?></span><span><strong>Candidate spotlight</strong><span>Get seen by employers</span></span></a>
+          <a href="<?= e(url('blog')) ?>"><span class="nav-drop__ico"><?= icon('book') ?></span><span><strong>Blog &amp; guides</strong><span>Advice for social sector careers</span></span></a>
+        </div>
+      </details>
+      <details class="nav-drop<?= is_active_path('/services') || is_active_path('/advertise') ? ' is-active' : '' ?>">
+        <summary>For employers <?= icon('chevron-down') ?></summary>
+        <div class="nav-drop__panel">
+          <a href="<?= e(url('services')) ?>#post-a-job"><span class="nav-drop__ico"><?= icon('plus') ?></span><span><strong>List your jobs free</strong><span>Connect your careers page or post on Development Wala</span></span></a>
+          <a href="<?= e(url('services')) ?>"><span class="nav-drop__ico"><?= icon('handshake') ?></span><span><strong>Recruitment services</strong><span>Search, screening and shortlists</span></span></a>
+          <a href="<?= e(url('advertise')) ?>"><span class="nav-drop__ico"><?= icon('megaphone') ?></span><span><strong>Advertise with us</strong><span>Reach 5,00,000+ sector professionals</span></span></a>
+        </div>
+      </details>
     </nav>
     <div class="header-actions">
       <?php partial('partials/region-menu'); ?>
       <a class="icon-btn hdr-home" href="<?= e(url('/')) ?>" aria-label="Home" title="Home"><?= icon('home') ?></a>
+      <a class="btn btn--ghost btn--sm hdr-jobs" href="<?= e(url('jobs')) ?>"><?= icon('search') ?> Jobs</a>
       <?php if (!$cand): ?><a class="icon-btn hdr-saved" href="<?= e(url('saved-jobs')) ?>" aria-label="Saved jobs" title="Saved jobs"><?= icon('bookmark') ?><span class="badge" data-saved-count></span></a><?php endif; ?>
       <?php if ($cand): ?>
       <?php partial('partials/account-menu', ['cand' => $cand]); ?>
       <?php else: ?>
       <a class="btn btn--ghost btn--sm" href="<?= e(url('login')) ?>"><?= icon('id') ?> Sign in</a>
       <?php endif; ?>
-      <a class="btn btn--primary btn--sm" href="<?= e(url('job-alerts')) ?>"><?= icon('bell') ?> Job Alerts</a>
+      <a class="btn btn--post btn--sm" href="<?= e(url('services')) ?>#post-a-job"><?= icon('plus') ?> Post a job</a>
+      <a class="btn btn--primary btn--sm" href="<?= e(url('job-alerts')) ?>"><?= icon('bell') ?> Job alerts</a>
       <button class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle><?= icon('menu') ?></button>
     </div>
   </div>
@@ -109,13 +133,13 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <?php if (App\Services\Nav::has('jobs', 'remote')): ?><a href="<?= e(url('remote-ngo-jobs')) ?>">Remote NGO jobs <?= icon('arrow-right') ?></a><?php endif; ?>
   <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>">Internships <?= icon('arrow-right') ?></a><?php endif; ?>
   <a href="<?= e(url('saved-jobs')) ?>">Saved jobs <?= icon('bookmark') ?></a>
-  <?php if ($oppAny): ?><h4>Opportunities</h4><?php endif; ?>
+  <?php if ($oppAny): ?><h2 class="nav-h">Opportunities</h2><?php endif; ?>
   <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
-  <h4>For job seekers</h4>
+  <h2 class="nav-h">For job seekers</h2>
   <a href="<?= e(url('career-services')) ?>">Career services &amp; mentorship</a><a href="<?= e(url('pro')) ?>">Pro features</a><a href="<?= e(url('candidates')) ?>">Candidate spotlight</a>
-  <h4>For organisations</h4>
-  <a href="<?= e(url('services')) ?>">NGO recruitment services</a><a href="<?= e(url('advertise')) ?>">Advertise with us</a><a href="<?= e(url('organisations')) ?>">Organisations</a>
-  <h4>More</h4>
+  <h2 class="nav-h">For organisations</h2>
+  <a href="<?= e(url('services')) ?>#post-a-job">List your jobs free <?= icon('plus') ?></a><a href="<?= e(url('services')) ?>">NGO recruitment services</a><a href="<?= e(url('advertise')) ?>">Advertise with us</a><a href="<?= e(url('organisations')) ?>">Organisations</a>
+  <h2 class="nav-h">More</h2>
   <a href="<?= e(url('blog')) ?>">Blog</a><a href="<?= e(url('news')) ?>">News</a><a href="<?= e(url('about')) ?>">About us</a><a href="<?= e(url('founder')) ?>">Our founder</a><a href="<?= e(url('contact')) ?>">Contact</a>
   <div class="m-account">
     <?php if ($cand): ?><a class="btn btn--ghost" href="<?= e(url('account/alerts')) ?>"><?= icon('bell') ?> My job alerts</a><a class="btn btn--ghost" href="<?= e(url('account')) ?>"><?= icon('id') ?> My account</a><?php else: ?><a class="btn btn--ghost" href="<?= e(url('login')) ?>"><?= icon('id') ?> Sign in</a><?php endif; ?>
@@ -149,7 +173,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
         <?php if (!empty($soc['whatsapp'])): ?><a class="footer-wa" href="<?= e($soc['whatsapp']) ?>" target="_blank" rel="noopener"><span class="footer-wa__ico"><?= icon('whatsapp') ?></span><span><strong>Join our WhatsApp channel</strong><small>Development Wala · jobs &amp; updates</small></span></a><?php endif; ?>
       </div>
       <div>
-        <h4>Jobs</h4>
+        <h2 class="nav-h">Jobs</h2>
         <ul>
           <li><a href="<?= e(url('jobs')) ?>">All NGO jobs</a></li>
           <?php if (App\Services\Nav::has('jobs', 'remote')): ?><li><a href="<?= e(url('remote-ngo-jobs')) ?>">Remote NGO jobs</a></li><?php endif; ?>
@@ -160,7 +184,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
         </ul>
       </div>
       <div>
-        <h4>Opportunities</h4>
+        <h2 class="nav-h">Opportunities</h2>
         <ul>
           <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><li><a href="<?= e(url('fellowships')) ?>">Fellowships</a></li><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><li><a href="<?= e(url('scholarships')) ?>">Scholarships</a></li><?php endif; ?>
@@ -171,7 +195,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
         </ul>
       </div>
       <div>
-        <h4>Services</h4>
+        <h2 class="nav-h">Services</h2>
         <ul>
           <li><a href="<?= e(url('services')) ?>">Recruitment for NGOs</a></li>
           <li><a href="<?= e(url('advertise')) ?>">Advertise with us</a></li>
@@ -183,7 +207,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
         </ul>
       </div>
       <div>
-        <h4>Company</h4>
+        <h2 class="nav-h">Company</h2>
         <ul>
           <li><a href="<?= e(url('about')) ?>">About us</a></li>
           <li><a href="<?= e(url('founder')) ?>">Our founder</a></li>
@@ -207,7 +231,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       <a class="dw-logo" href="https://developmentwala.org" target="_blank" rel="noopener"><img src="<?= e(url('assets/img/partners/development-wala.webp')) ?>" alt="Development Wala" width="74" height="74" loading="lazy" decoding="async"></a>
       <div class="dw-copy">
         <p class="dw-kicker">NGO Hiring is supported by <b>Development Wala</b></p>
-        <h4 id="dw-title">Jobs, internships, fellowships, grants, RFPs, consultancies, scholarships, volunteering and more from NGOs, foundations, CSR teams and development organisations across India.</h4>
+        <h2 class="nav-h" id="dw-title">Jobs, internships, fellowships, grants, RFPs, consultancies, scholarships, volunteering and more from NGOs, foundations, CSR teams and development organisations across India.</h2>
         <div class="dw-actions">
           <a class="btn btn--light btn--sm" href="https://developmentwala.org" target="_blank" rel="noopener">Explore developmentwala.org <?= icon('external') ?></a>
           <a class="btn btn--outline-light btn--sm" href="https://developmentwala.com" target="_blank" rel="noopener">NGO recruitment, documentation &amp; capacity building — developmentwala.com <?= icon('external') ?></a>

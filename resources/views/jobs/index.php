@@ -49,6 +49,7 @@ $catPreset = $landing['cat'] ?? null;
   </div>
 </section>
 
+<div class="container banner-wrap"><?= App\Services\Promotions::carousel() ?></div>
 <div class="container">
   <div class="listing">
     <aside class="filters" id="filters" aria-label="Filter jobs" data-filters>

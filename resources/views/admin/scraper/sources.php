@@ -5,6 +5,29 @@
   <form method="post" action="<?= e(admin_url('scraper/expiry')) ?>" data-busy="Checking expiry…"><?= csrf_field() ?><button class="btn" type="submit"><?= icon('clock') ?> Run expiry check</button></form>
   <a class="btn btn--primary" href="<?= e(admin_url('sources/new/edit')) ?>">+ Add source</a>
 </div>
+<?php if (!empty($requests)): ?>
+<div class="card" id="requests" style="margin-bottom:18px;padding:16px">
+  <h2 style="font-size:1.05rem;margin:0 0 4px">Careers pages waiting for approval (<?= count($requests) ?>)</h2>
+  <p class="sub" style="margin:0 0 10px">Submitted by organisations on the employer and home pages. Approving creates an enabled source, runs a test and emails the organisation.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Organisation</th><th>Careers page</th><th>Contact</th><th>Will read with</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($requests as $r): ?>
+      <tr>
+        <td><strong><?= e($r['organisation']) ?></strong><?php if ($r['website']): ?><div class="sub"><a href="<?= e($r['website']) ?>" target="_blank" rel="noopener noreferrer"><?= e(parse_url($r['website'], PHP_URL_HOST) ?: '') ?></a></div><?php endif; ?><?php if ($r['note']): ?><div class="sub"><?= e(str_limit((string) $r['note'], 120)) ?></div><?php endif; ?></td>
+        <td><a href="<?= e($r['careers_url']) ?>" target="_blank" rel="noopener noreferrer"><?= e(str_limit((string) $r['careers_url'], 60)) ?></a><?php if ($r['existing']): ?><div class="sub" style="color:var(--red)">Already read by source “<?= e($r['existing']['name']) ?>”</div><?php endif; ?></td>
+        <td class="sub"><?= e($r['name']) ?><br><a href="mailto:<?= e($r['email']) ?>"><?= e($r['email']) ?></a><?= $r['phone'] ? '<br>' . e($r['phone']) : '' ?><br><?= e(time_ago($r['created_at'])) ?></td>
+        <td class="sub"><?= e(S::METHODS[$r['detected']] ?? $r['detected']) ?></td>
+        <td class="nowrap">
+          <form method="post" action="<?= e(admin_url('source-requests/' . $r['id'] . '/approve')) ?>" style="display:inline" data-busy="Connecting <?= e($r['organisation']) ?>…"><?= csrf_field() ?><button class="btn btn--sm btn--primary" type="submit">Approve</button></form>
+          <form method="post" action="<?= e(admin_url('source-requests/' . $r['id'] . '/reject')) ?>" style="display:inline" data-confirm="Decline this careers page?"><?= csrf_field() ?><button class="btn btn--sm" type="submit">Decline</button></form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+</div>
+<?php endif; ?>
 <div class="tbl-wrap"><table class="tbl">
   <thead><tr><th>Source</th><th>Method</th><th>Permission</th><th>Live jobs</th><th>Last run</th><th>Health</th><th></th></tr></thead>
   <tbody>

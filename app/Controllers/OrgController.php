@@ -25,15 +25,25 @@ final class OrgController extends Controller
             $params['l'] = $letter . '%';
         }
         $vis = JobQuery::VISIBLE;
+        // "Hiring now" (organisations with live jobs) is the default view; ?show=all lists every organisation.
+        $all = ($_GET['show'] ?? '') === 'all';
+        $hiringCount = (int) DB::val("SELECT COUNT(DISTINCT j.organisation_id) FROM jobs j JOIN organisations o ON o.id = j.organisation_id WHERE {$vis} AND {$where}", $params);
+        $allCount = (int) DB::val("SELECT COUNT(*) FROM organisations o WHERE {$where}", $params);
+        if (!$all) {
+            $where .= " AND EXISTS (SELECT 1 FROM jobs j WHERE j.organisation_id = o.id AND {$vis})";
+        }
         $total = (int) DB::val("SELECT COUNT(*) FROM organisations o WHERE {$where}", $params);
         $pg = new Paginator($total, 48);
-        $orgs = DB::all("SELECT o.*, (SELECT COUNT(*) FROM jobs j WHERE j.organisation_id = o.id AND {$vis}) AS open_jobs FROM organisations o WHERE {$where}
-                         ORDER BY open_jobs DESC, o.name LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
+        $orgs = DB::all("SELECT o.*, (SELECT COUNT(*) FROM jobs j WHERE j.organisation_id = o.id AND {$vis}) AS open_jobs,
+                (SELECT SUBSTRING_INDEX(GROUP_CONCAT(j.title ORDER BY j.date_posted DESC SEPARATOR '||'), '||', 2) FROM jobs j WHERE j.organisation_id = o.id AND {$vis}) AS latest_titles,
+                (SELECT MAX(j.date_posted) FROM jobs j WHERE j.organisation_id = o.id AND {$vis}) AS last_posted
+            FROM organisations o WHERE {$where}
+            ORDER BY o.is_featured DESC, open_jobs DESC, last_posted DESC, o.name LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
         $crumbs = ['Home' => url('/'), 'Organisations' => null];
         $this->render('orgs/index', [
             'seo' => ['title' => 'NGOs & Development Organisations Hiring in India', 'description' => 'Directory of NGOs, foundations, CSR teams, social enterprises and development organisations currently hiring — see open jobs at each organisation.',
-                'canonical' => url('organisations') . ($pg->page > 1 ? '?page=' . $pg->page : ''), 'robots' => ($q !== '' || $letter !== '') ? 'noindex,follow' : null],
-            'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs, 'orgs' => $orgs, 'pg' => $pg, 'q' => $q, 'letter' => $letter, 'total' => $total,
+                'canonical' => url('organisations') . ($pg->page > 1 ? '?page=' . $pg->page : ''), 'robots' => ($q !== '' || $letter !== '' || $all) ? 'noindex,follow' : null],
+            'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs, 'orgs' => $orgs, 'pg' => $pg, 'q' => $q, 'letter' => $letter, 'total' => $total, 'all' => $all, 'hiringCount' => $hiringCount, 'allCount' => $allCount,
         ], 'listing', 600);
     }
 
@@ -68,7 +78,10 @@ final class OrgController extends Controller
                 'robots' => ($n > 0 || $hasAbout) ? null : Seo::NOINDEX,
                 'image' => $org['logo_url'] ?: null, 'image_alt' => $org['name'] . ' logo',
             ],
-            'ld' => $ld, 'crumbs' => $crumbs, 'org' => $org, 'jobs' => $jobs, 'past' => $past, 'opps' => $opps, 'cats' => $cats,
+            'ld' => $ld, 'crumbs' => $crumbs, 'org' => $org, 'jobs' => $jobs, 'past' => $past, 'opps' => $opps, 'cats' => $cats, 'places' => $places,
+            'everCount' => (int) DB::val('SELECT COUNT(*) FROM jobs WHERE organisation_id = ?', [$org['id']]),
+            'lastPosted' => DB::val('SELECT MAX(date_posted) FROM jobs WHERE organisation_id = ?', [$org['id']]),
+            'countryName' => $org['country_code'] ? (\App\Data\Geo::COUNTRIES[strtoupper((string) $org['country_code'])][0] ?? '') : '',
         ], 'listing', 600);
     }
 }

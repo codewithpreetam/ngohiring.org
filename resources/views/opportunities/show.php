@@ -7,6 +7,7 @@ $sections = ['description' => 'Overview', 'eligibility' => 'Eligibility', 'benef
 ?>
 <div class="container">
   <div style="padding-top:20px"><?php partial('partials/crumbs', ['crumbs' => $crumbs]); ?></div>
+  <div class="banner-wrap banner-wrap--tight"><?= App\Services\Promotions::carousel() ?></div>
   <div class="detail">
     <article>
       <header class="job-head">

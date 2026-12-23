@@ -38,6 +38,7 @@ $router->get('/career-services', 'PageController@careerServices');
 $router->get('/founder', 'PageController@founder');
 $router->any('/contact', 'PageController@contact');
 $router->any('/report', 'PageController@report');
+$router->post('/submit-careers-page', 'PageController@submitCareersPage');
 $router->get('/about', static fn () => (new App\Controllers\PageController())->show('about'));
 foreach (['privacy-policy', 'terms', 'disclaimer', 'editorial-policy', 'cookie-policy', 'refund-policy'] as $slug) {
     $router->get('/' . $slug, static fn () => (new App\Controllers\PageController())->show($slug));
@@ -50,6 +51,7 @@ $router->any('/newsletter/unsubscribe/{token:[a-f0-9]{40}}', 'NewsletterControll
 $router->get('/job-alerts', 'AlertController@form');
 $router->post('/job-alerts', 'AlertController@submit');
 $router->get('/job-alerts/pay/{token:[a-f0-9]{40}}', 'AlertController@pay');
+$router->get('/job-alerts/confirm/{token:[a-f0-9]{40}}', 'AlertController@confirm');
 $router->post('/job-alerts/verify', 'AlertController@verify');
 $router->any('/job-alerts/manage/{token:[a-f0-9]{40}}', 'AlertController@manage');
 $router->post('/webhooks/razorpay', 'AlertController@webhook');
@@ -89,6 +91,7 @@ $router->post('/account/verify-resend', 'AccountController@resendVerification');
 $router->get('/account/profile', 'AccountController@profile');
 $router->post('/account/profile', 'AccountController@saveProfile');
 $router->get('/account/cv', 'AccountController@cv');
+$router->get('/account/cv-view', 'AccountController@cvView');
 $router->get('/account/saved', 'AccountController@saved');
 $router->get('/account/applications', 'AccountController@applied');
 $router->get('/account/suggested', 'AccountController@suggested');

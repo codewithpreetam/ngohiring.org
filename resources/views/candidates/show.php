@@ -1,6 +1,4 @@
 <?php
-$skills = array_filter(array_map('trim', explode(',', (string) $c['skills'])));
-$langs = array_filter(array_map('trim', explode(',', (string) $c['languages'])));
 $canSee = $viewer !== null;
 $next = '/candidates/' . $c['slug'];
 ?>
@@ -23,22 +21,10 @@ $next = '/candidates/' . $c['slug'];
             </div>
           </div>
         </div>
-        <?php if ($c['bio']): ?><div class="acc-card"><h2>About</h2><p style="white-space:pre-line"><?= e($c['bio']) ?></p></div><?php endif; ?>
-        <div class="acc-card">
-          <h2>Experience &amp; education</h2>
-          <dl class="cand-dl">
-            <?php if ($c['job_title']): ?><dt>Current / last role</dt><dd><?= e($c['job_title']) ?><?= $c['employer'] ? ' · ' . e($c['employer']) : '' ?></dd><?php endif; ?>
-            <?php if ($c['education']): ?><dt>Education</dt><dd><?= e($c['education']) ?></dd><?php endif; ?>
-            <?php if ($catNames): ?><dt>Cause areas</dt><dd><?= e(implode(', ', $catNames)) ?></dd><?php endif; ?>
-            <?php if ($c['preferred_locations']): ?><dt>Open to locations</dt><dd><?= e($c['preferred_locations']) ?></dd><?php endif; ?>
-            <?php if ($c['work_modes']): ?><dt>Work mode</dt><dd><?= e(implode(', ', array_map('work_mode_label', explode(',', $c['work_modes'])))) ?></dd><?php endif; ?>
-            <?php if ($langs): ?><dt>Languages</dt><dd><?= e(implode(', ', $langs)) ?></dd><?php endif; ?>
-          </dl>
-          <?php if ($skills): ?><h3 style="margin-top:18px">Skills</h3><div class="cand-skills"><?php foreach ($skills as $s): ?><span class="chip"><?= e($s) ?></span><?php endforeach; ?></div><?php endif; ?>
-        </div>
+        <div class="acc-card"><?php partial('candidates/_sections', ['c' => $c, 'catNames' => $catNames]); ?></div>
       </div>
       <aside class="cand-contact acc-card">
-        <h2>Contact &amp; CV</h2>
+        <h2>Contact</h2>
         <?php if ($canSee): ?>
           <ul class="cand-links">
             <li><?= icon('mail') ?><a href="mailto:<?= e($c['email']) ?>"><?= e($c['email']) ?></a></li>
@@ -46,15 +32,15 @@ $next = '/candidates/' . $c['slug'];
             <?php if ($c['linkedin_url']): ?><li><?= icon('linkedin') ?><a href="<?= e($c['linkedin_url']) ?>" target="_blank" rel="noopener nofollow">LinkedIn profile</a></li><?php endif; ?>
             <?php if ($c['portfolio_url']): ?><li><?= icon('globe') ?><a href="<?= e($c['portfolio_url']) ?>" target="_blank" rel="noopener nofollow ugc">Portfolio</a></li><?php endif; ?>
           </ul>
-          <?php if ($c['cv_path']): ?><a class="btn btn--primary btn--block" href="<?= e(url('candidates/' . $c['slug'] . '/cv')) ?>" target="_blank" rel="noopener nofollow"><?= icon('file') ?> View CV</a><?php endif; ?>
+          <?php if (!empty($c['cv_url'])): ?><a class="btn btn--primary btn--block" href="<?= e($c['cv_url']) ?>" target="_blank" rel="noopener nofollow ugc"><?= icon('file') ?> Open CV<span class="sr-only"> (opens the candidate's own file link)</span></a><?php endif; ?>
           <p class="tiny muted" style="margin-top:12px">Please contact candidates only about genuine opportunities. Misuse can be <a href="<?= e(url('report', ['url' => url('candidates/' . $c['slug'])])) ?>">reported</a>.</p>
         <?php else: ?>
           <ul class="cand-links cand-links--locked">
             <li><?= icon('mail') ?><span>••••••••@••••.com</span></li>
             <li><?= icon('phone') ?><span>+91 ••••• •••••</span></li>
-            <li><?= icon('file') ?><span>CV available</span></li>
+<?php if (!empty($c['cv_url'])): ?>            <li><?= icon('file') ?><span>CV link</span></li><?php endif; ?>
           </ul>
-          <a class="btn btn--primary btn--block" href="<?= e(url('login', ['next' => $next])) ?>"><?= icon('shield') ?> Sign in to view contact &amp; CV</a>
+          <a class="btn btn--primary btn--block" href="<?= e(url('login', ['next' => $next])) ?>"><?= icon('shield') ?> Sign in to view contact details</a>
           <p class="tiny muted center" style="margin-top:10px">Free for recruiters and organisations. <a href="<?= e(url('register', ['next' => $next])) ?>">Create an account</a></p>
         <?php endif; ?>
       </aside>

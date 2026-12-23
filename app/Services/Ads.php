@@ -42,8 +42,9 @@ final class Ads
         }
         $n = e(Security::nonce());
         return '<script nonce="' . $n . '">window.adsbygoogle=window.adsbygoogle||[];try{if(localStorage.getItem("ngoh_consent")!=="all"){window.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}</script>'
-            . '<script async nonce="' . $n . '" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . e(self::client()) . '" crossorigin="anonymous"></script>'
-            . (self::autoAds() ? '<script nonce="' . $n . '">(window.adsbygoogle=window.adsbygoogle||[]).push({google_ad_client:"' . e(self::client()) . '",enable_page_level_ads:true});</script>' : '');
+            . '<script async nonce="' . $n . '" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . e(self::client()) . '" crossorigin="anonymous"></script>';
+        // No enable_page_level_ads push: the loader above already turns on Auto ads (switched on or off in AdSense itself), and
+        // pushing it again throws "Only one 'enable_page_level_ads' allowed per page" on every page.
     }
 
     public static function autoAds(): bool

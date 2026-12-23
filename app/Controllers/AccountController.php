@@ -288,7 +288,7 @@ final class AccountController extends Controller
             'counts' => [
                 'saved' => (int) DB::val('SELECT COUNT(*) FROM candidate_saved_jobs WHERE candidate_id = ?', [$cid]),
                 'applied' => (int) DB::val('SELECT COUNT(*) FROM candidate_applications WHERE candidate_id = ?', [$cid]),
-                'alerts' => (int) DB::val("SELECT COUNT(*) FROM job_alerts WHERE (candidate_id = ? OR email = ?) AND status IN ('active','pending_payment','paused')", [$cid, $u['email']]),
+                'alerts' => (int) DB::val("SELECT COUNT(*) FROM job_alerts WHERE (candidate_id = ? OR email = ?) AND status IN ('active','pending_payment','unconfirmed','paused')", [$cid, $u['email']]),
                 'requests' => (int) DB::val("SELECT COUNT(*) FROM pro_requests WHERE candidate_id = ? AND status IN ('new','contacted','scheduled')", [$cid]),
             ],
         ]);
@@ -336,33 +336,27 @@ final class AccountController extends Controller
             'linkedin_url' => ($l = Sanitizer::url(Request::str('linkedin_url', 300))) && preg_match('#^https://([a-z]{2,3}\.)?linkedin\.com/#i', $l) ? $l : null,
             'portfolio_url' => Sanitizer::url(Request::str('portfolio_url', 300)) ?: null,
             'open_to_work' => Request::int('open_to_work') ? 1 : 0,
+            'employment' => \App\Services\CandidateProfile::sectionFromRequest('employment'),
+            'education_list' => \App\Services\CandidateProfile::sectionFromRequest('education_list'),
+            'certifications' => \App\Services\CandidateProfile::sectionFromRequest('certifications'),
+            'volunteering' => \App\Services\CandidateProfile::sectionFromRequest('volunteering'),
+            'awards' => \App\Services\CandidateProfile::sectionFromRequest('awards'),
+            'languages_list' => \App\Services\CandidateProfile::languagesFromRequest(),
+            'job_prefs' => \App\Services\CandidateProfile::prefsFromRequest(),
+            'cv_url' => \App\Services\CandidateProfile::cvUrl(Request::str('cv_url', 500)),
             'updated_at' => now_utc(),
         ];
-        $msgs = [];
-        if (!empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error'] ?? 4) !== UPLOAD_ERR_NO_FILE) {
-            try {
-                $img = Uploader::image($_FILES['photo'], 3 * 1048576, 600);
-                $data['photo_url'] = $img['url'];
-            } catch (\Throwable $e) {
-                $msgs[] = 'Photo: ' . $e->getMessage();
-            }
+        // The short fields older pages and the matcher use, kept in step with the structured sections.
+        $jobs = json_decode((string) $data['employment'], true) ?: [];
+        $data['job_title'] = $jobs[0]['role'] ?? null;
+        $data['employer'] = $jobs[0]['org'] ?? null;
+        $edu = json_decode((string) $data['education_list'], true) ?: [];
+        $data['education'] = $edu ? mb_substr(trim(($edu[0]['degree'] ?? '') . (!empty($edu[0]['field']) ? ' in ' . $edu[0]['field'] : '') . (!empty($edu[0]['institution']) ? ', ' . $edu[0]['institution'] : '') . (!empty($edu[0]['year']) ? ' (' . $edu[0]['year'] . ')' : '')), 0, 255) : null;
+        $data['languages'] = ($ll = json_decode((string) $data['languages_list'], true)) ? mb_substr(implode(', ', array_column($ll, 'name')), 0, 255) : null;
+        if (Request::str('cv_url', 500) !== '' && !$data['cv_url']) {
+            $cvErr = 'The CV link must be a share link from Google Drive, OneDrive, Dropbox, iCloud or Box.';
         }
-        if (Request::int('remove_photo')) {
-            $data['photo_url'] = null;
-        }
-        if (!empty($_FILES['cv']['tmp_name']) && ($_FILES['cv']['error'] ?? 4) !== UPLOAD_ERR_NO_FILE) {
-            try {
-                [$path, $name] = CS::storeCv($_FILES['cv'], $cid);
-                CS::deleteCv($u['cv_path']);
-                $data += ['cv_path' => $path, 'cv_name' => $name, 'cv_uploaded_at' => now_utc()];
-            } catch (\Throwable $e) {
-                $msgs[] = $e->getMessage();
-            }
-        }
-        if (Request::int('remove_cv') && $u['cv_path']) {
-            CS::deleteCv($u['cv_path']);
-            $data += ['cv_path' => null, 'cv_name' => null, 'cv_uploaded_at' => null];
-        }
+        $msgs = isset($cvErr) ? [$cvErr] : []; // Uploads are switched off: profiles are filled in as text, and no files are stored.
         DB::update('candidates', $data, 'id = :id', ['id' => $cid]);
         flash($msgs ? 'error' : 'success', $msgs ? 'Profile saved, but: ' . implode(' ', $msgs) : 'Profile saved. Your job suggestions are updated.');
         redirect(url('account/profile'));
@@ -573,6 +567,15 @@ final class AccountController extends Controller
     {
         $u = CandidateAuth::require();
         CS::sendCv($u);
+    }
+
+    /** The profile laid out as a printable CV (Save as PDF from the browser). Nothing is stored. */
+    public function cvView(): void
+    {
+        $u = CandidateAuth::require();
+        header('Cache-Control: no-store, private');
+        $this->render('candidates/cv', ['c' => $u, 'seo' => ['title' => $u['name'] . ' – CV', 'robots' => self::NOINDEX], 'own' => true,
+            'catNames' => DB::col("SELECT name FROM categories WHERE kind = 'job' AND FIND_IN_SET(slug, ?)", [(string) $u['preferred_categories']])], 'page');
     }
 
     /* =========================================================
