@@ -22,6 +22,7 @@ abstract class Base
         Session::start();
         Security::sendHeaders(true);
         $this->me = Auth::require($perm);
+        \App\Services\Installer::ensureCurrent(); // new tables/columns after a deploy
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Csrf::verify();
         }

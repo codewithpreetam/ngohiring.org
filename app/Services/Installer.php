@@ -114,6 +114,35 @@ final class Installer
         $out('Done.');
     }
 
+    /** Raise this whenever upgrade() gains a step: the next admin visit or cron run applies it automatically. */
+    public const REV = '2026-12-23-logos';
+
+    /**
+     * Apply pending database upgrades once per code version, so a deploy never leaves pages failing on a
+     * missing table or column (no need to remember `php cli/install.php --no-schema`). Safe to call often.
+     */
+    public static function ensureCurrent(): void
+    {
+        $marker = BASE_PATH . '/storage/locks/schema-rev';
+        if (is_file($marker) && trim((string) @file_get_contents($marker)) === self::REV) {
+            return;
+        }
+        $lock = @fopen(BASE_PATH . '/storage/locks/schema-upgrade.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return; // another request is upgrading right now
+        }
+        try {
+            @set_time_limit(300);
+            self::upgrade(static function (): void {});
+            @file_put_contents($marker, self::REV, LOCK_EX);
+        } catch (\Throwable $e) {
+            error_log('Automatic database upgrade failed: ' . $e->getMessage());
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     /**
      * Upgrades for databases created by an earlier version. Written in PHP (not SQL files) so they work on
      * both MySQL 8 and MariaDB, which differ on "ADD COLUMN IF NOT EXISTS".

@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/../app/bootstrap.php';
 
 @set_time_limit(0);
+App\Services\Installer::ensureCurrent(); // apply database upgrades from the latest deploy
 $opts = getopt('', ['source:', 'verbose']);
 $p = new App\Services\Scraper\Pipeline();
 $p->setVerbose(isset($opts['verbose']));
