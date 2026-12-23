@@ -11,7 +11,7 @@ final class HomeController extends Controller
 {
     /** Homepage SEO title and description (an admin can override both in SEO → Page overrides). */
     public const TITLE = 'NGO & International Development Jobs in Asia & Worldwide | NGOHiring';
-    public const DESCRIPTION = 'NGO, UN and international development jobs across Asia and the world, plus fellowships, grants and consultancies from trusted organisations. Updated daily.';
+    public const DESCRIPTION = 'Discover NGO jobs, global social sector careers, international development opportunities, UN jobs, fellowships, internships, grants and nonprofit opportunities across Asia and worldwide.';
 
     public function index(): void
     {
