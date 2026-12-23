@@ -24,7 +24,7 @@
 <section class="section">
   <div class="container">
     <div class="tabs">
-      <?php foreach (opportunity_types() as $t => $m): if ($t !== $type && !App\Services\Nav::has('opp', $t)) continue; ?><a href="<?= e(url($m['path'])) ?>" class="<?= $t === $type ? 'is-active' : '' ?>"><?= e($m['label']) ?></a><?php endforeach; ?>
+      <?php foreach (opportunity_types() as $t => $m): if ($t === 'scheme' && $t !== $type && !App\Services\Nav::has('opp', $t)) continue; ?><a href="<?= e(url($m['path'])) ?>" class="<?= $t === $type ? 'is-active' : '' ?>"><?= e($m['label']) ?></a><?php endforeach; ?>
     </div>
     <?= Ads::slot('listing_top') ?>
     <?= App\Services\Promotions::render('inline') ?>

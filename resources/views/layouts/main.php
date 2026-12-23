@@ -69,28 +69,36 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <div class="container header-inner">
     <a class="brand" href="<?= e(url('/')) ?>" aria-label="<?= e($site) ?> home"><img src="<?= e(url('assets/img/logo-400.png')) ?>" alt="<?= e($site) ?> – Development Sector Opportunities" width="123" height="46"></a>
     <nav class="nav" aria-label="Main">
-      <?php $oppAny = (App\Services\Nav::has('opp', 'fellowship') || App\Services\Nav::has('opp', 'scholarship') || App\Services\Nav::has('opp', 'grant') || App\Services\Nav::has('opp', 'scheme') || App\Services\Nav::has('opp', 'tender') || App\Services\Nav::has('jobs', 'intern')); ?>
-      <details class="nav-drop<?= is_active_path('/jobs') || is_active_path('/remote-ngo-jobs') ? ' is-active' : '' ?>">
+      <details class="nav-drop<?= is_active_path('/jobs') || is_active_path('/remote-ngo-jobs') || is_active_path('/browse-jobs') ? ' is-active' : '' ?>">
         <summary>Jobs <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
           <a href="<?= e(url('jobs')) ?>"><span class="nav-drop__ico"><?= icon('search') ?></span><span><strong>All jobs</strong><span>Search every live NGO and development job</span></span></a>
-          <?php if (App\Services\Nav::has('jobs', 'remote')): ?><a href="<?= e(url('remote-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('globe') ?></span><span><strong>Remote jobs</strong><span>Work from anywhere</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a><?php endif; ?>
+          <a href="<?= e(url('remote-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('globe') ?></span><span><strong>Remote jobs</strong><span>Work from anywhere</span></span></a>
+          <a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a>
+          <a href="<?= e(url('contract-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('briefcase') ?></span><span><strong>Consultancies</strong><span>Short-term and contract assignments</span></span></a>
+          <a href="<?= e(url('browse-jobs')) ?>"><span class="nav-drop__ico"><?= icon('compass') ?></span><span><strong>Browse by region &amp; sector</strong><span>Jobs by country, city and cause</span></span></a>
           <a href="<?= e(url('job-alerts')) ?>"><span class="nav-drop__ico"><?= icon('bell') ?></span><span><strong>Job alerts</strong><span>New jobs by email or WhatsApp</span></span></a>
           <a href="<?= e(url('saved-jobs')) ?>"><span class="nav-drop__ico"><?= icon('bookmark') ?></span><span><strong>Saved jobs</strong><span>Jobs you bookmarked</span></span></a>
         </div>
       </details>
-      <details class="nav-drop">
+      <details class="nav-drop<?= is_active_path('/opportunities') || is_active_path('/fellowships') || is_active_path('/scholarships') || is_active_path('/grants') || is_active_path('/tenders') || is_active_path('/events') || is_active_path('/schemes') ? ' is-active' : '' ?>">
         <summary>Opportunities <?= icon('chevron-down') ?></summary>
-        <div class="nav-drop__panel">
-          <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><a href="<?= e(url('fellowships')) ?>"><span class="nav-drop__ico"><?= icon('star') ?></span><span><strong>Fellowships</strong><span>Programmes for changemakers worldwide</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><a href="<?= e(url('scholarships')) ?>"><span class="nav-drop__ico"><?= icon('graduation') ?></span><span><strong>Scholarships</strong><span>Funding for UG, PG &amp; PhD studies</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'grant')): ?><a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'tender')): ?><a href="<?= e(url('tenders')) ?>"><span class="nav-drop__ico"><?= icon('file') ?></span><span><strong>Tenders &amp; RFPs</strong><span>EOIs and bids for consultants &amp; firms</span></span></a><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'event')): ?><a href="<?= e(url('events')) ?>"><span class="nav-drop__ico"><?= icon('calendar') ?></span><span><strong>Events &amp; webinars</strong><span>Conferences, trainings &amp; info days</span></span></a><?php endif; ?>
-          <a href="<?= e(url('contract-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('briefcase') ?></span><span><strong>Consultancies</strong><span>Short-term assignments</span></span></a>
+        <div class="nav-drop__panel nav-drop__panel--wide">
+          <div class="nav-drop__col">
+            <p class="nav-drop__h">Funding &amp; learning</p>
+            <a href="<?= e(url('fellowships')) ?>"><span class="nav-drop__ico"><?= icon('star') ?></span><span><strong>Fellowships</strong><span>Programmes for changemakers worldwide</span></span></a>
+            <a href="<?= e(url('scholarships')) ?>"><span class="nav-drop__ico"><?= icon('graduation') ?></span><span><strong>Scholarships</strong><span>Funding for UG, PG &amp; PhD studies</span></span></a>
+            <a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a>
+            <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
+          </div>
+          <div class="nav-drop__col">
+            <p class="nav-drop__h">Work &amp; events</p>
+            <a href="<?= e(url('tenders')) ?>"><span class="nav-drop__ico"><?= icon('file') ?></span><span><strong>Tenders &amp; RFPs</strong><span>EOIs and bids for consultants &amp; firms</span></span></a>
+            <a href="<?= e(url('events')) ?>"><span class="nav-drop__ico"><?= icon('calendar') ?></span><span><strong>Events &amp; webinars</strong><span>Conferences, trainings &amp; info days</span></span></a>
+            <a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a>
+            <a href="<?= e(url('contract-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('briefcase') ?></span><span><strong>Consultancies</strong><span>Short-term assignments</span></span></a>
+          </div>
+          <a class="nav-drop__all" href="<?= e(url('opportunities')) ?>">All opportunities <?= icon('arrow-right') ?></a>
         </div>
       </details>
       <a href="<?= e(url('organisations')) ?>" class="<?= is_active_path('/organisations') ? 'is-active' : '' ?>">Organisations</a>
@@ -100,12 +108,14 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <a href="<?= e(url('career-services')) ?>"><span class="nav-drop__ico"><?= icon('sparkle') ?></span><span><strong>Career services</strong><span>CV reviews, mentorship and interview practice</span></span></a>
           <a href="<?= e(url('candidates')) ?>"><span class="nav-drop__ico"><?= icon('users') ?></span><span><strong>Candidate spotlight</strong><span>Get seen by employers</span></span></a>
           <a href="<?= e(url('blog')) ?>"><span class="nav-drop__ico"><?= icon('book') ?></span><span><strong>Blog &amp; guides</strong><span>Advice for social sector careers</span></span></a>
+          <a href="<?= e(url('pro')) ?>"><span class="nav-drop__ico"><?= icon('rocket') ?></span><span><strong>Pro features</strong><span>Mentorship, CV review and priority alerts</span></span></a>
         </div>
       </details>
       <details class="nav-drop<?= is_active_path('/services') || is_active_path('/advertise') ? ' is-active' : '' ?>">
         <summary>For employers <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
           <a href="<?= e(url('services')) ?>#post-a-job"><span class="nav-drop__ico"><?= icon('plus') ?></span><span><strong>List your jobs free</strong><span>Connect your careers page or post on Development Wala</span></span></a>
+          <a href="https://developmentwala.org/dashboard/employer/post" target="_blank" rel="noopener"><span class="nav-drop__ico"><?= icon('file') ?></span><span><strong>Post an RFP, grant or event</strong><span>Free on Development Wala, shown here too</span></span></a>
           <a href="<?= e(url('services')) ?>"><span class="nav-drop__ico"><?= icon('handshake') ?></span><span><strong>Recruitment services</strong><span>Search, screening and shortlists</span></span></a>
           <a href="<?= e(url('advertise')) ?>"><span class="nav-drop__ico"><?= icon('megaphone') ?></span><span><strong>Advertise with us</strong><span>Reach 5,00,000+ sector professionals</span></span></a>
         </div>
@@ -132,13 +142,15 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <a href="<?= e(url('jobs')) ?>">All jobs <?= icon('arrow-right') ?></a>
   <?php if (App\Services\Nav::has('jobs', 'remote')): ?><a href="<?= e(url('remote-ngo-jobs')) ?>">Remote NGO jobs <?= icon('arrow-right') ?></a><?php endif; ?>
   <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>">Internships <?= icon('arrow-right') ?></a><?php endif; ?>
+  <a href="<?= e(url('contract-ngo-jobs')) ?>">Consultancies <?= icon('arrow-right') ?></a>
+  <a href="<?= e(url('browse-jobs')) ?>">Jobs by region &amp; sector <?= icon('arrow-right') ?></a>
   <a href="<?= e(url('saved-jobs')) ?>">Saved jobs <?= icon('bookmark') ?></a>
-  <?php if ($oppAny): ?><h2 class="nav-h">Opportunities</h2><?php endif; ?>
-  <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes'], 'tender' => ['tenders', 'Tenders &amp; RFPs'], 'event' => ['events', 'Events &amp; webinars']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
+  <h2 class="nav-h">Opportunities</h2>
+  <a href="<?= e(url('fellowships')) ?>">Fellowships</a><a href="<?= e(url('scholarships')) ?>">Scholarships</a><a href="<?= e(url('grants')) ?>">Grants &amp; CSR funding</a><a href="<?= e(url('tenders')) ?>">Tenders &amp; RFPs</a><a href="<?= e(url('events')) ?>">Events &amp; webinars</a><?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>">Government schemes</a><?php endif; ?><a href="<?= e(url('opportunities')) ?>">All opportunities <?= icon('arrow-right') ?></a>
   <h2 class="nav-h">For job seekers</h2>
   <a href="<?= e(url('career-services')) ?>">Career services &amp; mentorship</a><a href="<?= e(url('pro')) ?>">Pro features</a><a href="<?= e(url('candidates')) ?>">Candidate spotlight</a>
   <h2 class="nav-h">For organisations</h2>
-  <a href="<?= e(url('services')) ?>#post-a-job">List your jobs free <?= icon('plus') ?></a><a href="<?= e(url('services')) ?>">NGO recruitment services</a><a href="<?= e(url('advertise')) ?>">Advertise with us</a><a href="<?= e(url('organisations')) ?>">Organisations</a>
+  <a href="<?= e(url('services')) ?>#post-a-job">List your jobs free <?= icon('plus') ?></a><a href="https://developmentwala.org/dashboard/employer/post" target="_blank" rel="noopener">Post an RFP, grant or event</a><a href="<?= e(url('services')) ?>">NGO recruitment services</a><a href="<?= e(url('advertise')) ?>">Advertise with us</a><a href="<?= e(url('organisations')) ?>">Organisations</a>
   <h2 class="nav-h">More</h2>
   <a href="<?= e(url('blog')) ?>">Blog</a><a href="<?= e(url('news')) ?>">News</a><a href="<?= e(url('about')) ?>">About us</a><a href="<?= e(url('founder')) ?>">Our founder</a><a href="<?= e(url('contact')) ?>">Contact</a>
   <div class="m-account">
@@ -186,12 +198,12 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
       <div>
         <h2 class="nav-h">Opportunities</h2>
         <ul>
-          <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><li><a href="<?= e(url('fellowships')) ?>">Fellowships</a></li><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><li><a href="<?= e(url('scholarships')) ?>">Scholarships</a></li><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'grant')): ?><li><a href="<?= e(url('grants')) ?>">Grants for NGOs</a></li><?php endif; ?>
+          <li><a href="<?= e(url('fellowships')) ?>">Fellowships</a></li>
+          <li><a href="<?= e(url('scholarships')) ?>">Scholarships</a></li>
+          <li><a href="<?= e(url('grants')) ?>">Grants for NGOs</a></li>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><li><a href="<?= e(url('schemes')) ?>">Government schemes</a></li><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'tender')): ?><li><a href="<?= e(url('tenders')) ?>">Tenders &amp; RFPs</a></li><?php endif; ?>
-          <?php if (App\Services\Nav::has('opp', 'event')): ?><li><a href="<?= e(url('events')) ?>">Events &amp; webinars</a></li><?php endif; ?>
+          <li><a href="<?= e(url('tenders')) ?>">Tenders &amp; RFPs</a></li>
+          <li><a href="<?= e(url('events')) ?>">Events &amp; webinars</a></li>
           <li><a href="<?= e(url('contract-ngo-jobs')) ?>">Consultancies</a></li>
           <li><a href="<?= e(url('organisations')) ?>">Organisations</a></li>
           <li><a href="<?= e(url('news')) ?>">Sector news</a></li>

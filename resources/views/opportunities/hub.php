@@ -10,10 +10,10 @@ $blurbs = ['event' => 'Conferences, webinars, trainings and info days for the so
 <section class="section">
   <div class="container">
     <div class="grid grid-4" data-reveal-stagger>
-      <?php foreach ($types as $t => $m): if ((int) ($counts[$t] ?? 0) === 0) continue; ?>
+      <?php foreach ($types as $t => $m): if ($t === 'scheme' && (int) ($counts[$t] ?? 0) === 0) continue; ?>
         <a class="cat-tile" style="flex-direction:column;align-items:flex-start;padding:24px" href="<?= e(url($m['path'])) ?>">
           <span class="cat-tile__ico" style="background:var(--orange-50);color:var(--orange)"><?= icon($icons[$t]) ?></span>
-          <span><strong style="font-size:1.1rem"><?= e($m['label']) ?></strong><small><?= (int) ($counts[$t] ?? 0) ?> listed</small></span>
+          <span><strong style="font-size:1.1rem"><?= e($m['label']) ?></strong><small><?= (int) ($counts[$t] ?? 0) > 0 ? (int) $counts[$t] . ' listed' : 'Explore' ?></small></span>
           <span class="small muted"><?= e($blurbs[$t]) ?></span>
         </a>
       <?php endforeach; ?>
