@@ -458,6 +458,10 @@ function org_logo(?string $logo, string $name, string $class = ''): string
     $style = 'background:hsl(' . $h . ' 60% 95%);color:hsl(' . $h . ' 55% 32%);border-color:hsl(' . $h . ' 45% 88%)';
     $logo = $logo ? trim($logo) : '';
     if ($logo !== '' && (str_starts_with($logo, 'https://') || str_starts_with($logo, '/'))) {
+        // Cards and lists get the small copy (about 3 KB); only the large badges on organisation pages use the full one.
+        if (str_starts_with($logo, '/') && !preg_match('/org-logo--(lg|xl)\b/', $class)) {
+            $logo = \App\Services\Logos\LogoCache::small($logo);
+        }
         return '<span class="org-logo has-img ' . e($class) . '" style="' . $style . '"><span class="org-logo__txt" aria-hidden="true">' . e(initials($name)) . '</span>'
             . '<img src="' . e($logo) . '" alt="' . e($name) . ' logo" loading="lazy" decoding="async" width="50" height="50" referrerpolicy="no-referrer"></span>';
     }

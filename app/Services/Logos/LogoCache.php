@@ -18,6 +18,8 @@ final class LogoCache
     public const DIR = '/uploads/logos';
     public const MAX_W = 256;
     public const MAX_H = 160;
+    /** Small copy for cards and lists (badges of 32-56 px, sharp on 2x screens). */
+    public const SMALL = 104;
     public const MIN_SIDE = 40;
 
     public static function supported(): bool
@@ -101,8 +103,50 @@ final class LogoCache
             @unlink($old); // an older copy for the same organisation
         }
         $ok = imagewebp($dst, $dir . '/' . $name, 86);
+        if ($ok) {
+            self::writeSmall($dst, $dir . '/' . substr($name, 0, -5) . '-s.webp');
+        }
         imagedestroy($dst);
         return $ok ? self::DIR . '/' . $name : null;
+    }
+
+    private static function writeSmall(\GdImage $im, string $file): bool
+    {
+        $w = imagesx($im);
+        $h = imagesy($im);
+        $scale = min(1, self::SMALL / $w, self::SMALL / $h);
+        $nw = max(1, (int) round($w * $scale));
+        $nh = max(1, (int) round($h * $scale));
+        $sm = imagecreatetruecolor($nw, $nh);
+        imagealphablending($sm, false);
+        imagesavealpha($sm, true);
+        imagefill($sm, 0, 0, imagecolorallocatealpha($sm, 255, 255, 255, 127));
+        imagecopyresampled($sm, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        $ok = imagewebp($sm, $file, 82);
+        imagedestroy($sm);
+        return $ok;
+    }
+
+    /** The small copy of a stored logo for cards and lists (made on first use for older copies), else the logo itself. */
+    public static function small(string $path): string
+    {
+        if (!str_starts_with($path, self::DIR . '/') || !str_ends_with($path, '.webp') || str_ends_with($path, '-s.webp')) {
+            return $path;
+        }
+        $small = substr($path, 0, -5) . '-s.webp';
+        $file = BASE_PATH . '/public' . $small;
+        if (is_file($file)) {
+            return $small;
+        }
+        $full = BASE_PATH . '/public' . $path;
+        if (!self::supported() || !is_file($full) || !($im = @imagecreatefromwebp($full))) {
+            return $path;
+        }
+        imagealphablending($im, false);
+        imagesavealpha($im, true);
+        $ok = self::writeSmall($im, $file);
+        imagedestroy($im);
+        return $ok ? $small : $path;
     }
 
     /** The part of the image that is not empty margin (transparent or plain white), so the logo fills its badge. @return array{int,int,int,int} */
@@ -168,6 +212,7 @@ final class LogoCache
         $root = realpath(BASE_PATH . '/public' . self::DIR);
         if ($file && $root && str_starts_with($file, $root . DIRECTORY_SEPARATOR)) {
             @unlink($file);
+            @unlink(substr($file, 0, -5) . '-s.webp');
         }
     }
 }

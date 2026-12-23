@@ -42,7 +42,9 @@ final class Ads
         }
         $n = e(Security::nonce());
         return '<script nonce="' . $n . '">window.adsbygoogle=window.adsbygoogle||[];try{if(localStorage.getItem("ngoh_consent")!=="all"){window.adsbygoogle.requestNonPersonalizedAds=1;}}catch(e){}</script>'
-            . '<script async nonce="' . $n . '" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . e(self::client()) . '" crossorigin="anonymous"></script>';
+            // The ad script (about 150 KB of JavaScript) loads after the page: on the visitor's first scroll, tap or key, or 4 s after
+            // load. The page itself shows at full speed; ad slots are filled a moment later.
+            . '<script nonce="' . $n . '">(function(){var d=0,ev=["scroll","pointerdown","keydown","touchstart","mousemove"];function go(){if(d)return;d=1;ev.forEach(function(x){removeEventListener(x,go,{passive:true})});var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . e(self::client()) . '";document.head.appendChild(s)}ev.forEach(function(x){addEventListener(x,go,{passive:true,once:true})});addEventListener("load",function(){setTimeout(go,4000)})})();</script>';
         // No enable_page_level_ads push: the loader above already turns on Auto ads (switched on or off in AdSense itself), and
         // pushing it again throws "Only one 'enable_page_level_ads' allowed per page" on every page.
     }

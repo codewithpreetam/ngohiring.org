@@ -92,7 +92,7 @@ if (!$inIndia) {
       <?php if ($popular): ?><div class="popular"><span>Popular:</span><?php foreach ($popular as [$l, $h]): ?><a class="chip" href="<?= e($h) ?>"><?= $l ?></a><?php endforeach; ?></div><?php endif; ?>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <?php partial('partials/hero-photo', ['photo' => 'professional', 'eager' => true]); ?>
+      <?php partial('partials/hero-photo', ['photo' => 'professional', 'eager' => true, 'hideSmall' => true]); ?>
       <div class="float-card float-card--a"><span class="ico" style="background:var(--green-50);color:var(--green)"><?= icon('check-circle') ?></span><span><strong>Verified sources</strong><small>Direct employer links</small></span></div>
       <div class="float-card float-card--b"><span class="ico" style="background:var(--orange-50);color:var(--orange)"><?= icon('bell') ?></span><span><strong>Free job alerts</strong><small>Weekly, by email</small></span></div>
     </div>

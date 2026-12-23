@@ -115,7 +115,7 @@ final class Installer
     }
 
     /** Raise this whenever upgrade() gains a step: the next admin visit or cron run applies it automatically. */
-    public const REV = '2026-12-23-admin-avatar';
+    public const REV = '2026-12-24-fast-logos';
 
     /**
      * Apply pending database upgrades once per code version, so a deploy never leaves pages failing on a
@@ -134,6 +134,8 @@ final class Installer
         try {
             @set_time_limit(300);
             self::upgrade(static function (): void {});
+            // Logos still linked from other sites are stored here (a short first pass; the cron finishes the rest).
+            \App\Services\Logos\Logos::localiseRemote(microtime(true) + (PHP_SAPI === 'cli' ? 120 : 20));
             @file_put_contents($marker, self::REV, LOCK_EX);
         } catch (\Throwable $e) {
             error_log('Automatic database upgrade failed: ' . $e->getMessage());

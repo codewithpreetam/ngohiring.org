@@ -174,6 +174,9 @@ final class Logos
         $cut = gmdate('Y-m-d H:i:s', time() - ($force ? 3600 : self::RECHECK_DAYS * 86400));
         $icon = LogoFinder::ICON_SERVICE . '%';
 
+        // 0. Logos still linked from other sites are stored here first (faster pages, no other site slowing them down).
+        $stats['stored'] = self::localiseRemote($stop - 20, $site, $wd);
+
         // 1. Organisations with something live and no real logo yet (most listings first).
         $orgs = DB::all("SELECT o.id, o.name, o.website,
                 COALESCE(o.country_code,
@@ -206,20 +209,45 @@ final class Logos
             }
         }
 
-        // 2. Keep a fast local copy of logos that are still linked from other sites (every organisation, listed or not).
-        foreach (DB::all("SELECT id, logo_url FROM organisations WHERE logo_url LIKE 'https://%' AND logo_url NOT LIKE ? AND logo_origin IS NULL ORDER BY id LIMIT " . max(1, $limit), [$icon]) as $o) {
-            if (microtime(true) > $stop) {
-                break;
-            }
-            $stored = self::localise($o['logo_url'], 'org-' . $o['id'], $site, $wd);
-            // Remember the original either way, so a file that cannot be stored is not fetched again every run.
-            DB::run('UPDATE organisations SET logo_url = ?, logo_origin = ? WHERE id = ? AND logo_url = ?', [$stored ?: $o['logo_url'], $o['logo_url'], $o['id'], $o['logo_url']]);
-            if ($stored && $stored !== $o['logo_url']) {
-                $stats['stored']++;
-            }
-        }
         self::reset();
         return $stats;
+    }
+
+    /**
+     * Store a local copy of every logo that is still linked from another site, within the time given. A thumbnail
+     * from Google Images is dropped (it is low quality and not the organisation's own file) so a proper logo is
+     * looked up instead. SVG logos stay linked (small and sharp at any size). A file that cannot be fetched is
+     * tried again after a week. @return int logos stored
+     */
+    public static function localiseRemote(float $until, ?Http $site = null, ?Http $wd = null): int
+    {
+        $site ??= LogoFinder::http();
+        $wd ??= Wikidata::http();
+        $n = 0;
+        $week = gmdate('Y-m-d H:i:s', time() - 7 * 86400);
+        $rows = DB::all("SELECT id, logo_url FROM organisations WHERE logo_url LIKE 'https://%' AND logo_url NOT LIKE ? AND LOWER(logo_url) NOT LIKE '%.svg'
+            AND (logo_origin IS NULL OR logo_checked_at IS NULL OR logo_checked_at < ?) ORDER BY id LIMIT 500", [LogoFinder::ICON_SERVICE . '%', $week]);
+        foreach ($rows as $o) {
+            if (microtime(true) > $until) {
+                break;
+            }
+            $host = strtolower((string) parse_url($o['logo_url'], PHP_URL_HOST));
+            if (preg_match('/(^|\.)(gstatic\.com|googleusercontent\.com|google\.[a-z.]+|bing\.net|bing\.com)$/', $host)) {
+                DB::run('UPDATE organisations SET logo_url = NULL, logo_origin = NULL, logo_source = NULL, logo_checked_at = NULL, wd_checked_at = NULL WHERE id = ?', [$o['id']]);
+                continue;
+            }
+            $stored = self::localise($o['logo_url'], 'org-' . $o['id'], $site, $wd);
+            if ($stored && $stored !== $o['logo_url']) {
+                DB::run('UPDATE organisations SET logo_url = ?, logo_origin = ?, logo_checked_at = ? WHERE id = ? AND logo_url = ?', [$stored, $o['logo_url'], now_utc(), $o['id'], $o['logo_url']]);
+                $n++;
+            } else {
+                DB::run('UPDATE organisations SET logo_origin = ?, logo_checked_at = ? WHERE id = ?', [$o['logo_url'], now_utc(), $o['id']]);
+            }
+        }
+        if ($n) {
+            self::reset();
+        }
+        return $n;
     }
 
     /**

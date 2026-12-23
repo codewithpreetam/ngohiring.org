@@ -67,7 +67,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
 <?php partial('partials/top-bar'); ?>
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a class="brand" href="<?= e(url('/')) ?>" aria-label="<?= e($site) ?> home"><img src="<?= e(url('assets/img/logo-400.png')) ?>" alt="<?= e($site) ?> – Development Sector Opportunities" width="123" height="46"></a>
+    <a class="brand" href="<?= e(url('/')) ?>" aria-label="<?= e($site) ?> home"><img src="<?= e(url('assets/img/logo-280.webp')) ?>" alt="<?= e($site) ?> – Development Sector Opportunities" width="123" height="46"></a>
     <nav class="nav" aria-label="Main">
       <details class="nav-drop<?= is_active_path('/jobs') || is_active_path('/remote-ngo-jobs') || is_active_path('/browse-jobs') ? ' is-active' : '' ?>">
         <summary>Jobs <?= icon('chevron-down') ?></summary>
@@ -173,7 +173,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <img src="<?= e(url('assets/img/logo-400.png')) ?>" alt="<?= e($site) ?>" width="139" height="52" loading="lazy">
+        <img src="<?= e(url('assets/img/logo-280.webp')) ?>" alt="<?= e($site) ?>" width="139" height="52" loading="lazy">
         <p><?= e(setting('site_description', '')) ?></p>
         <?php $soc = social_links(); ?>
         <?php if ($soc): ?><p class="footer-follow">Follow Development Wala</p>

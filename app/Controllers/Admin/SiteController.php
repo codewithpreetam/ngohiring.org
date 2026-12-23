@@ -168,6 +168,14 @@ final class SiteController extends Base
         } else {
             $id = DB::insert('organisations', $data + ['slug' => $this->uniqueSlug('organisations', $name), 'created_at' => now_utc()]);
         }
+        // Keep a small, fast copy of the logo on this site (an address from another site, or a large upload).
+        if ($logo && !\App\Services\Logos\LogoCache::isLocal($logo) && (string) ($old['logo_url'] ?? '') !== (string) $logo && !str_ends_with(strtolower((string) parse_url($logo, PHP_URL_PATH)), '.svg')) {
+            $fast = str_starts_with($logo, '/') ? (is_file(BASE_PATH . '/public' . $logo) ? \App\Services\Logos\LogoCache::fromBytes((string) file_get_contents(BASE_PATH . '/public' . $logo), 'org-' . $id) : null)
+                : \App\Services\Logos\LogoCache::store(\App\Services\Scraper\LogoFinder::http(), $logo, 'org-' . $id);
+            if ($fast && $fast !== $logo) {
+                DB::run('UPDATE organisations SET logo_url = ?, logo_origin = ? WHERE id = ?', [$fast, str_starts_with($logo, 'https://') ? $logo : null, $id]);
+            }
+        }
         Audit::log($old ? 'org.update' : 'org.create', 'organisation', $id);
         $this->done('Organisation saved.', admin_url('organisations/' . $id . '/edit'));
     }
