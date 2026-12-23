@@ -218,7 +218,7 @@ final class AlertService
             uasort($jobs, static fn ($x, $y) => [$y['_score'], $y['date_posted']] <=> [$x['_score'], $x['date_posted']]);
         }
         $opps = [];
-        $map = ['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme'];
+        $map = ['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme', 'tenders' => 'tender'];
         $oppTypes = array_values(array_intersect_key($map, array_flip($types)));
         if ($oppTypes) {
             $p = ['since' => $since];

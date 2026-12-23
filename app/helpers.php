@@ -416,6 +416,7 @@ function opportunity_types(): array
         'scholarship' => ['label' => 'Scholarships', 'single' => 'Scholarship', 'path' => 'scholarships'],
         'grant' => ['label' => 'Grants', 'single' => 'Grant', 'path' => 'grants'],
         'scheme' => ['label' => 'Schemes', 'single' => 'Scheme', 'path' => 'schemes'],
+        'tender' => ['label' => 'Tenders & RFPs', 'single' => 'Tender', 'path' => 'tenders'],
     ];
 }
 

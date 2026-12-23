@@ -65,6 +65,7 @@ final class SystemController extends Base
             'razorpay_webhook_secret' => ['Razorpay webhook secret (stored encrypted)', 'password'],
         ]],
         'sources' => ['Job sources', [
+            'tenders_import' => ['Import open tenders, RFPs and EOIs from the World Bank every 6 hours', 'checkbox'],
             'reliefweb_appname' => ['ReliefWeb appname: free, request it at apidoc.reliefweb.int (one value switches on every ReliefWeb source: Asia, Africa, worldwide)', 'text'],
         ]],
         'accounts' => ['Job seekers & sign-in', [

@@ -212,11 +212,11 @@ if (!$inIndia) {
 <section class="section section--white">
   <div class="container">
     <div class="sec-head" data-reveal>
-      <div><span class="kicker">Beyond jobs</span><h2>Fellowships, scholarships &amp; grants</h2><p>Opportunities to learn, lead and fund your work — with eligibility and deadlines at a glance.</p></div>
+      <div><span class="kicker">Beyond jobs</span><h2>Fellowships, grants, tenders &amp; RFPs</h2><p>Opportunities to learn, lead, fund your work and win contracts, with eligibility and deadlines at a glance.</p></div>
       <a class="link-arrow" href="<?= e(url('opportunities')) ?>">All opportunities <?= icon('arrow-right') ?></a>
     </div>
     <div class="grid grid-4" style="margin-bottom:22px" data-reveal-stagger>
-      <?php foreach (['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'scheme' => 'landmark'] as $t => $ic): ?>
+      <?php foreach (['fellowship' => 'star', 'scholarship' => 'graduation', 'grant' => 'gift', 'tender' => 'file'] as $t => $ic): ?>
         <a class="cat-tile" href="<?= e(url($types[$t]['path'])) ?>"><span class="cat-tile__ico" style="background:var(--orange-50);color:var(--orange)"><?= icon($ic) ?></span><span><strong><?= e($types[$t]['label']) ?></strong><small>Explore <?= e(strtolower($types[$t]['label'])) ?></small></span></a>
       <?php endforeach; ?>
     </div>

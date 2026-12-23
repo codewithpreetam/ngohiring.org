@@ -71,7 +71,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <div class="container header-inner">
     <a class="brand" href="<?= e(url('/')) ?>" aria-label="<?= e($site) ?> home"><img src="<?= e(url('assets/img/logo-400.png')) ?>" alt="<?= e($site) ?> – Development Sector Opportunities" width="123" height="46"></a>
     <nav class="nav" aria-label="Main">
-      <?php $oppAny = (App\Services\Nav::has('opp', 'fellowship') || App\Services\Nav::has('opp', 'scholarship') || App\Services\Nav::has('opp', 'grant') || App\Services\Nav::has('opp', 'scheme') || App\Services\Nav::has('jobs', 'intern')); ?>
+      <?php $oppAny = (App\Services\Nav::has('opp', 'fellowship') || App\Services\Nav::has('opp', 'scholarship') || App\Services\Nav::has('opp', 'grant') || App\Services\Nav::has('opp', 'scheme') || App\Services\Nav::has('opp', 'tender') || App\Services\Nav::has('jobs', 'intern')); ?>
       <details class="nav-drop<?= is_active_path('/jobs') || is_active_path('/remote-ngo-jobs') ? ' is-active' : '' ?>">
         <summary>Jobs <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
@@ -82,17 +82,18 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <a href="<?= e(url('saved-jobs')) ?>"><span class="nav-drop__ico"><?= icon('bookmark') ?></span><span><strong>Saved jobs</strong><span>Jobs you bookmarked</span></span></a>
         </div>
       </details>
-      <?php if ($oppAny): ?>
       <details class="nav-drop">
         <summary>Opportunities <?= icon('chevron-down') ?></summary>
         <div class="nav-drop__panel">
+          <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>"><span class="nav-drop__ico"><?= icon('sprout') ?></span><span><strong>Internships</strong><span>Start your social sector career</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'fellowship')): ?><a href="<?= e(url('fellowships')) ?>"><span class="nav-drop__ico"><?= icon('star') ?></span><span><strong>Fellowships</strong><span>Programmes for changemakers worldwide</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><a href="<?= e(url('scholarships')) ?>"><span class="nav-drop__ico"><?= icon('graduation') ?></span><span><strong>Scholarships</strong><span>Funding for UG, PG &amp; PhD studies</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><a href="<?= e(url('grants')) ?>"><span class="nav-drop__ico"><?= icon('gift') ?></span><span><strong>Grants &amp; CSR funding</strong><span>Calls for proposals for NGOs</span></span></a><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><a href="<?= e(url('schemes')) ?>"><span class="nav-drop__ico"><?= icon('landmark') ?></span><span><strong>Government schemes</strong><span>Development programmes explained</span></span></a><?php endif; ?>
+          <?php if (App\Services\Nav::has('opp', 'tender')): ?><a href="<?= e(url('tenders')) ?>"><span class="nav-drop__ico"><?= icon('file') ?></span><span><strong>Tenders &amp; RFPs</strong><span>EOIs and bids for consultants &amp; firms</span></span></a><?php endif; ?>
+          <a href="<?= e(url('contract-ngo-jobs')) ?>"><span class="nav-drop__ico"><?= icon('briefcase') ?></span><span><strong>Consultancies</strong><span>Short-term assignments</span></span></a>
         </div>
       </details>
-      <?php endif; ?>
       <a href="<?= e(url('organisations')) ?>" class="<?= is_active_path('/organisations') ? 'is-active' : '' ?>">Organisations</a>
       <details class="nav-drop<?= is_active_path('/career-services') || is_active_path('/blog') || is_active_path('/pro') || is_active_path('/candidates') ? ' is-active' : '' ?>">
         <summary>Career help <?= icon('chevron-down') ?></summary>
@@ -134,7 +135,7 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
   <?php if (App\Services\Nav::has('jobs', 'intern')): ?><a href="<?= e(url('ngo-internships')) ?>">Internships <?= icon('arrow-right') ?></a><?php endif; ?>
   <a href="<?= e(url('saved-jobs')) ?>">Saved jobs <?= icon('bookmark') ?></a>
   <?php if ($oppAny): ?><h2 class="nav-h">Opportunities</h2><?php endif; ?>
-  <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
+  <?php foreach (['fellowship' => ['fellowships', 'Fellowships'], 'scholarship' => ['scholarships', 'Scholarships'], 'grant' => ['grants', 'Grants &amp; CSR funding'], 'scheme' => ['schemes', 'Government schemes'], 'tender' => ['tenders', 'Tenders &amp; RFPs']] as $ot => [$op, $ol]): if (App\Services\Nav::has('opp', $ot)): ?><a href="<?= e(url($op)) ?>"><?= $ol ?></a><?php endif; endforeach; ?>
   <h2 class="nav-h">For job seekers</h2>
   <a href="<?= e(url('career-services')) ?>">Career services &amp; mentorship</a><a href="<?= e(url('pro')) ?>">Pro features</a><a href="<?= e(url('candidates')) ?>">Candidate spotlight</a>
   <h2 class="nav-h">For organisations</h2>
@@ -190,6 +191,8 @@ $ga = preg_match('/^G-[A-Z0-9]{4,15}$/', (string) setting('ga4_measurement_id', 
           <?php if (App\Services\Nav::has('opp', 'scholarship')): ?><li><a href="<?= e(url('scholarships')) ?>">Scholarships</a></li><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'grant')): ?><li><a href="<?= e(url('grants')) ?>">Grants for NGOs</a></li><?php endif; ?>
           <?php if (App\Services\Nav::has('opp', 'scheme')): ?><li><a href="<?= e(url('schemes')) ?>">Government schemes</a></li><?php endif; ?>
+          <?php if (App\Services\Nav::has('opp', 'tender')): ?><li><a href="<?= e(url('tenders')) ?>">Tenders &amp; RFPs</a></li><?php endif; ?>
+          <li><a href="<?= e(url('contract-ngo-jobs')) ?>">Consultancies</a></li>
           <li><a href="<?= e(url('organisations')) ?>">Organisations</a></li>
           <li><a href="<?= e(url('news')) ?>">Sector news</a></li>
         </ul>

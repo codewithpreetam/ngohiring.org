@@ -403,5 +403,16 @@ $r = new ReflectionClassConstant(App\Services\LegacyRedirects::class, 'EXACT');
 $bad = array_filter($r->getValue(), static fn ($to) => !str_ends_with($to, '.xml') && $to !== '/feed/jobs.xml' && !in_array($to, $known, true));
 ok($bad === [], 'every redirect points to a known page');
 
+section('Tenders from World Bank procurement notices');
+$future = gmdate('Y-m-d', time() + 10 * 86400) . 'T00:00:00Z';
+$t = App\Services\Tenders::map(['id' => 'OP001', 'notice_type' => 'Request for Expression of Interest', 'submission_deadline_date' => $future, 'submission_deadline_time' => '14:00',
+    'project_ctry_name' => 'Nepal', 'project_name' => 'Water Project', 'bid_description' => 'Consultancy for water quality testing', 'bid_reference_no' => 'NP-1',
+    'procurement_method_name' => 'Consultant Qualification  Selection', 'contact_organization' => 'Ministry of Water', 'regionname' => 'South Asia', 'notice_text' => '<p>Text<script>x</script></p>']);
+ok($t !== null && $t['type'] === 'tender' && $t['country_code'] === 'NP' && $t['region'] === 'south-asia' && $t['notice_type'] === 'Expression of interest', 'open EOI in Nepal is mapped to a tender in South Asia');
+ok($t !== null && !str_contains($t['description'], '<script') && str_ends_with($t['deadline'], '14:00:00') && $t['procurement_method'] === 'Consultant Qualification Selection', 'notice text cleaned, deadline time kept');
+ok(App\Services\Tenders::map(['id' => 'OP002', 'notice_type' => 'Contract Award', 'submission_deadline_date' => $future, 'bid_description' => 'Award of contract']) === null, 'contract awards are skipped');
+ok(App\Services\Tenders::map(['id' => 'OP003', 'notice_type' => 'Invitation for Bids', 'submission_deadline_date' => '2020-01-01T00:00:00Z', 'bid_description' => 'Old works']) === null, 'closed notices are skipped');
+ok(App\Services\Tenders::countryName('Congo, Democratic Republic of') === 'Democratic Republic of the Congo' && App\Services\Tenders::regionSlug('East Asia And Pacific', null) === 'asia-pacific', 'World Bank country and region names are understood');
+
 echo "\n" . ($fail ? "\033[31m{$fail} failed\033[0m, " : '') . "\033[32m{$pass} passed\033[0m\n";
 exit($fail ? 1 : 0);

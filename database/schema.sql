@@ -342,7 +342,7 @@ CREATE TABLE IF NOT EXISTS job_skills (
 -- "schemes" in the brief: unified table for schemes, fellowships, scholarships and grants.
 CREATE TABLE IF NOT EXISTS opportunities (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  type ENUM('scheme','fellowship','scholarship','grant') NOT NULL,
+  type ENUM('scheme','fellowship','scholarship','grant','tender') NOT NULL,
   title VARCHAR(250) NOT NULL,
   slug VARCHAR(220) NOT NULL,
   provider VARCHAR(200) NULL,
@@ -368,6 +368,12 @@ CREATE TABLE IF NOT EXISTS opportunities (
   is_demo TINYINT(1) NOT NULL DEFAULT 0,
   seo_title VARCHAR(200) NULL,
   seo_description VARCHAR(320) NULL,
+  notice_type VARCHAR(60) NULL,
+  reference_no VARCHAR(150) NULL,
+  procurement_method VARCHAR(150) NULL,
+  country_code CHAR(2) NULL,
+  region VARCHAR(60) NULL,
+  external_id VARCHAR(80) NULL,
   views INT UNSIGNED NOT NULL DEFAULT 0,
   created_by INT UNSIGNED NULL,
   updated_by INT UNSIGNED NULL,
@@ -376,6 +382,7 @@ CREATE TABLE IF NOT EXISTS opportunities (
   UNIQUE KEY uq_opp_slug (type, slug),
   KEY idx_opp_status (type, status, publish_at),
   KEY idx_opp_deadline (deadline),
+  KEY idx_opp_ext (external_id),
   FULLTEXT KEY ft_opp (title, provider, overview)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

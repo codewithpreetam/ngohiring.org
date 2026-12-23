@@ -18,7 +18,7 @@ $router->get('/{cat:[a-z0-9-]+}-jobs-in-{loc:[a-z0-9-]+}', 'JobController@landin
 $router->get('/{cat:[a-z0-9-]+}-jobs', 'JobController@landing');
 $router->get('/ngo-internships', 'JobController@internships');
 
-foreach (['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme'] as $path => $type) {
+foreach (['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme', 'tenders' => 'tender'] as $path => $type) {
     $router->get('/' . $path, static fn () => (new App\Controllers\OpportunityController())->index($type));
     $router->get('/' . $path . '/{slug:[a-z0-9-]+}', static fn ($p) => (new App\Controllers\OpportunityController())->show($type, $p['slug']));
 }

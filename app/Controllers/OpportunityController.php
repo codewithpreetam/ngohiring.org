@@ -15,6 +15,7 @@ final class OpportunityController extends Controller
         'fellowship' => ['h1' => 'Fellowships in Asia & Worldwide', 'title' => 'Fellowships for Social Sector & Development Professionals', 'desc' => 'Latest fellowships across Asia and worldwide for young professionals, researchers and changemakers — government, CSR, foundation and international fellowships with eligibility and deadlines.'],
         'scholarship' => ['h1' => 'Scholarships', 'title' => 'Scholarships for Students in Asia & Worldwide', 'desc' => 'Find scholarships for students from Asia and around the world — undergraduate, postgraduate, PhD and international scholarships with eligibility, award amount and deadlines.'],
         'grant' => ['h1' => 'Grants & Funding Opportunities for NGOs', 'title' => 'Grants for NGOs, Calls for Proposals & CSR Funding', 'desc' => 'Open grants, calls for proposals, CSR funding and donor opportunities for NGOs, social enterprises and researchers in Asia and worldwide.'],
+        'tender' => ['h1' => 'Tenders, RFPs & Expressions of Interest', 'title' => 'Development Tenders, RFPs & EOIs in Asia & Worldwide', 'desc' => 'Open tenders, requests for proposals and expressions of interest for consultants, firms and NGOs, from World Bank-financed projects and development organisations across Asia and worldwide.'],
         'scheme' => ['h1' => 'Government Schemes & Development Programmes', 'title' => 'Government Schemes & Development Programmes in India', 'desc' => 'Central and state government schemes and development programmes — eligibility, benefits and how to apply, explained simply.'],
     ];
 
@@ -26,7 +27,7 @@ final class OpportunityController extends Controller
         }
         $crumbs = ['Home' => url('/'), 'Opportunities' => null];
         $this->render('opportunities/hub', [
-            'seo' => ['title' => 'Fellowships, Scholarships, Grants & Schemes', 'description' => 'All development sector opportunities in one place: fellowships, scholarships, grants for NGOs and government schemes.'],
+            'seo' => ['title' => 'Fellowships, Scholarships, Grants, Tenders & RFPs', 'description' => 'All development sector opportunities in one place: fellowships, scholarships, grants for NGOs, tenders, RFPs and expressions of interest.'],
             'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs, 'counts' => $counts,
             'closing' => DB::all('SELECT * FROM opportunities WHERE (' . self::VIS . ') AND deadline >= UTC_TIMESTAMP() ORDER BY deadline ASC LIMIT 8'),
         ], 'listing', 600);
@@ -52,10 +53,30 @@ final class OpportunityController extends Controller
             $where[] = 'category_id = (SELECT id FROM categories WHERE slug = :cat LIMIT 1)';
             $params['cat'] = $cat;
         }
+        // Tenders: filter by kind of notice and region; open notices only; Asia first by default.
+        $kind = $region = '';
+        $order = 'is_featured DESC, (deadline IS NULL), deadline ASC, id DESC';
+        $consult = [];
+        if ($type === 'tender') {
+            $where[] = '(deadline IS NULL OR deadline >= UTC_TIMESTAMP())';
+            $kind = isset(\App\Services\Tenders::KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
+            if ($kind !== '') {
+                $where[] = 'notice_type = :kind';
+                $params['kind'] = \App\Services\Tenders::KINDS[$kind];
+            }
+            $region = isset(\App\Services\JobQuery::REGIONS[$_GET['region'] ?? '']) ? $_GET['region'] : '';
+            $inRegion = \App\Services\Tenders::regionSql($region ?: 'asia');
+            if ($region !== '') {
+                $where[] = $inRegion;
+            } else {
+                $order = "is_featured DESC, {$inRegion} DESC, (deadline IS NULL), deadline ASC, id DESC";
+            }
+            $consult = \App\Services\JobQuery::fromFilters(['type' => ['CONTRACTOR']])->fetch(6);
+        }
         $w = implode(' AND ', $where);
         $total = (int) DB::val("SELECT COUNT(*) FROM opportunities WHERE {$w}", $params);
         $pg = new Paginator($total, 18);
-        $items = DB::all("SELECT * FROM opportunities WHERE {$w} ORDER BY is_featured DESC, (deadline IS NULL), deadline ASC, id DESC LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
+        $items = DB::all("SELECT * FROM opportunities WHERE {$w} ORDER BY {$order} LIMIT {$pg->perPage} OFFSET {$pg->offset}", $params);
         $crumbs = ['Home' => url('/'), 'Opportunities' => url('opportunities'), $meta['label'] => null];
         $this->render('opportunities/index', [
             'seo' => [
@@ -63,10 +84,10 @@ final class OpportunityController extends Controller
                 'description' => $copy['desc'],
                 'canonical' => url($meta['path']) . ($pg->page > 1 ? '?page=' . $pg->page : ''),
                 // Empty or filtered listings stay out of the index.
-                'robots' => ($q !== '' || $status || $cat || $total === 0) ? Seo::NOINDEX : null,
+                'robots' => ($q !== '' || $status || $cat || $kind || $region || $total === 0) ? Seo::NOINDEX : null,
             ],
             'ld' => [Seo::breadcrumbLd($crumbs)], 'crumbs' => $crumbs,
-            'type' => $type, 'meta' => $meta, 'copy' => $copy, 'items' => $items, 'pg' => $pg, 'total' => $total, 'q' => $q, 'status' => $status,
+            'type' => $type, 'meta' => $meta, 'copy' => $copy, 'items' => $items, 'pg' => $pg, 'total' => $total, 'q' => $q, 'status' => $status, 'kind' => $kind, 'region' => $region, 'consult' => $consult,
         ], 'listing', 600);
     }
 

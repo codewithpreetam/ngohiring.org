@@ -131,6 +131,20 @@ final class Installer
             $changed++;
         }
         $changed += self::addColumn('pages', 'blocks', 'MEDIUMTEXT NULL AFTER body');
+        // Tenders, RFPs and expressions of interest (World Bank procurement notices).
+        $otype = (string) DB::val("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND COLUMN_NAME = 'type'");
+        if ($otype !== '' && !str_contains($otype, "'tender'")) {
+            DB::pdo()->exec("ALTER TABLE opportunities MODIFY type ENUM('scheme','fellowship','scholarship','grant','tender') NOT NULL");
+            $changed++;
+        }
+        foreach (['notice_type' => 'VARCHAR(60) NULL', 'reference_no' => 'VARCHAR(150) NULL', 'procurement_method' => 'VARCHAR(150) NULL',
+            'country_code' => 'CHAR(2) NULL', 'region' => 'VARCHAR(60) NULL', 'external_id' => 'VARCHAR(80) NULL'] as $col => $ddl) {
+            $changed += self::addColumn('opportunities', $col, $ddl . ' AFTER seo_description');
+        }
+        if (!DB::val("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'opportunities' AND INDEX_NAME = 'idx_opp_ext'")) {
+            DB::pdo()->exec('ALTER TABLE opportunities ADD KEY idx_opp_ext (external_id)');
+            $changed++;
+        }
         // Structured job-seeker profiles (no uploaded CV files).
         $changed += self::addColumn('candidates', 'employment', 'MEDIUMTEXT NULL');
         $changed += self::addColumn('candidates', 'education_list', 'TEXT NULL');

@@ -13,7 +13,7 @@ use App\Core\DB;
 final class Sitemap
 {
     public const PER_FILE = 5000;
-    public const OPP_FILES = ['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme'];
+    public const OPP_FILES = ['fellowships' => 'fellowship', 'scholarships' => 'scholarship', 'grants' => 'grant', 'schemes' => 'scheme', 'tenders' => 'tender'];
     private const VIS_OPP = "(o.status = 'published' OR (o.status = 'scheduled' AND o.publish_at <= UTC_TIMESTAMP())) AND (o.deadline IS NULL OR o.deadline >= UTC_TIMESTAMP())";
     private const VIS_POST = "(p.status = 'published' OR (p.status = 'scheduled' AND p.publish_at <= UTC_TIMESTAMP())) AND (p.publish_at IS NULL OR p.publish_at <= UTC_TIMESTAMP())";
 

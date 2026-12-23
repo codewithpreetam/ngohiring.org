@@ -116,6 +116,13 @@ final class Pipeline
                     $this->log('warning', 'Logo lookup stopped: ' . $e->getMessage());
                 }
             }
+            if (!$sourceId && \App\Services\Tenders::due() && $budget - (microtime(true) - $started) > 40) {
+                try {
+                    \App\Services\Tenders::import(fn ($l, $m) => $this->log($l, $m), PHP_SAPI === 'cli' ? 300 : 100);
+                } catch (\Throwable $e) {
+                    $this->log('warning', 'Tender import stopped: ' . $e->getMessage());
+                }
+            }
             if (!$sourceId) {
                 $this->stats['expired'] += Expiry::run(max(20, (int) ($budget - (microtime(true) - $started))), fn ($l, $m, $c = []) => $this->log($l, $m, null, $c));
             }
